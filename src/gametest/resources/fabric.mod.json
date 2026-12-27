@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "redstone-debugger-test",
+	"version": "1.0.0",
+	"name": "Redstone Debugger Tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": ["de.cloudypanda.redstonedebugger.gametest.RedstoneBaselineGameTest"],
+		"fabric-client-gametest": ["de.cloudypanda.redstonedebugger.gametest.StartupClientGameTest"]
+	}
+}

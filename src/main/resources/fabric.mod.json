@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "redstone-debugger",
+	"version": "${version}",
+	"name": "Redstone Debugger",
+	"description": "Debug redstone like code: breakpoints, pause, tick steps and signal inspection.",
+	"authors": ["SleepyPxnda"],
+	"license": "All-Rights-Reserved",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["de.cloudypanda.redstonedebugger.RedstoneDebugger"],
+		"client": ["de.cloudypanda.redstonedebugger.client.RedstoneDebuggerClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
