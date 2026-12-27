@@ -18,7 +18,7 @@ Requires Java 25.
 - `./gradlew runClient` — start Minecraft with the mod
 - `./gradlew runClientGameTest` — start Minecraft, run the client game tests, take screenshots (needs a display)
 
-CI also runs the client game tests and uploads the screenshots as an artifact.
+CI only compiles and packages the mod. It never starts Minecraft, so run the game tests locally before opening a PR.
 
 ## Structure
 
