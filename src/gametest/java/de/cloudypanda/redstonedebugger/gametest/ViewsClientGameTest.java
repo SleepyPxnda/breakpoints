@@ -23,7 +23,6 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		context.getInput().resizeWindow(1280, 720);
-		Screenshots.useLanguage(context, "de_de");
 		DebuggerControls controls = new DebuggerControls(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			this.showCircuit(context, world);
@@ -79,7 +78,6 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 			context.getInput().resizeWindow(1280, 720);
 			controls.toggle();
 		}
-		Screenshots.useLanguage(context, "en_us");
 	}
 
 	private static boolean settingsOpen(ClientGameTestContext context) {

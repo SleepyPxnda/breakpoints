@@ -193,9 +193,7 @@ public final class DebuggerPanel implements HudElement {
 	}
 
 	private static Component number(long value) {
-		String language = Minecraft.getInstance().getLanguageManager().getSelected();
-		NumberFormat format = NumberFormat.getIntegerInstance(Locale.forLanguageTag(language.replace('_', '-')));
-		return Component.literal(format.format(value));
+		return Component.literal(NumberFormat.getIntegerInstance(Locale.ENGLISH).format(value));
 	}
 
 	private static ResourceKey<Level> currentDimension() {

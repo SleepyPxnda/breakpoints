@@ -38,7 +38,6 @@ public final class BreakpointViewsClientGameTest implements FabricClientGameTest
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		context.getInput().resizeWindow(1280, 720);
-		Screenshots.useLanguage(context, "de_de");
 		DebuggerControls controls = new DebuggerControls(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			TestServerContext server = world.getServer();
@@ -99,7 +98,6 @@ public final class BreakpointViewsClientGameTest implements FabricClientGameTest
 			context.getInput().resizeWindow(1280, 720);
 			controls.toggle();
 		}
-		Screenshots.useLanguage(context, "en_us");
 	}
 
 	private static int accentPixels(Path screenshot) {
