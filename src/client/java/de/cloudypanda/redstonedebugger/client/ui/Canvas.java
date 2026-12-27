@@ -53,6 +53,14 @@ public final class Canvas {
 		return style.width(this.font, text, this.unit);
 	}
 
+	public int textWidth(FormattedCharSequence text) {
+		return Math.ceilDiv(this.font.width(text), this.unit);
+	}
+
+	public FormattedCharSequence fit(TextStyle style, Component text, int width) {
+		return style.fit(this.font, text, width, this.unit);
+	}
+
 	public List<FormattedCharSequence> wrap(TextStyle style, Component text, int width) {
 		return style.wrap(this.font, text, width, this.unit);
 	}

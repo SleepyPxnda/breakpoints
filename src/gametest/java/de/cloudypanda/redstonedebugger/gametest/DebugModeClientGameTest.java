@@ -70,7 +70,7 @@ public final class DebugModeClientGameTest implements FabricClientGameTest {
 		DebugSnapshot first = controls.snapshot();
 		DebuggerControls.checkEquals(start + 1, gameTime(server), "Game time after one step");
 		DebuggerControls.checkEquals(start + 1, first.tick(), "Shown tick");
-		DebuggerControls.checkEquals(Set.of(), Set.copyOf(first.changesIn(Level.OVERWORLD)), "Changes in the first step");
+		DebuggerControls.checkEquals(Set.of(FLICKERING), Set.copyOf(first.changesIn(Level.OVERWORLD).positions()), "Changes in the first step");
 		DebuggerControls.check(first.intervened(), "Placing blocks in the pause should be reported");
 		this.flickers = false;
 
@@ -78,7 +78,7 @@ public final class DebugModeClientGameTest implements FabricClientGameTest {
 		DebugSnapshot second = controls.snapshot();
 		DebuggerControls.checkEquals(start + 2, gameTime(server), "Game time after two steps");
 		DebuggerControls.checkEquals(2, second.steps(), "Counted steps");
-		DebuggerControls.checkEquals(Set.of(REPEATER, WIRE, LAMP), Set.copyOf(second.changesIn(Level.OVERWORLD)), "Changes in the second step");
+		DebuggerControls.checkEquals(Set.of(REPEATER, WIRE, LAMP), Set.copyOf(second.changesIn(Level.OVERWORLD).positions()), "Changes in the second step");
 
 		controls.pauseOrResume();
 		DebugSnapshot resumed = controls.snapshot();

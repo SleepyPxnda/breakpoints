@@ -6,9 +6,11 @@ public enum Toggle {
 	TICK("tick"),
 	STEPS("steps"),
 	CHANGED_BLOCKS("changed_blocks"),
+	CHANGE_ORDER("change_order"),
 	KEYS("keys"),
 	FRAME("frame"),
-	MARKERS("markers");
+	MARKERS("markers"),
+	NUMBERS("numbers");
 
 	private final String key;
 

@@ -6,12 +6,14 @@ import java.util.Map;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerTickRateManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.storage.LevelResource;
 import org.jspecify.annotations.Nullable;
 
 public final class TickDebugger {
@@ -20,19 +22,24 @@ public final class TickDebugger {
 	private final MinecraftServer server;
 	private final ServerTickRateManager tickRate;
 	private final ChangeRecorder recorder = new ChangeRecorder();
-	private volatile DebugSnapshot snapshot = DebugSnapshot.INACTIVE;
-	private Map<ResourceKey<Level>, List<BlockPos>> changes = Map.of();
+	private final BreakpointStore breakpoints;
+	private volatile DebugSnapshot snapshot;
+	private Map<ResourceKey<Level>, TickChanges> changes = Map.of();
+	private List<TriggeredBreakpoint> triggered = List.of();
 	private boolean active;
 	private boolean frozenBeforeStart;
 	private boolean insideTick;
 	private boolean stepTick;
 	private boolean finishingChunk;
 	private boolean intervened;
+	private boolean pausedInLastSprintTick;
 	private int steps;
 
 	private TickDebugger(MinecraftServer server) {
 		this.server = server;
 		this.tickRate = server.tickRateManager();
+		this.breakpoints = new BreakpointStore(server.getWorldPath(new LevelResource(BreakpointStore.FILE_NAME)));
+		this.snapshot = DebugSnapshot.inactive(this.breakpoints.all());
 	}
 
 	public static void register() {
@@ -93,13 +100,44 @@ public final class TickDebugger {
 		});
 	}
 
+	public void toggleBreakpoint(GlobalPos position) {
+		this.server.execute(() -> {
+			if (this.active) {
+				this.breakpoints.toggle(position);
+				this.publish();
+			}
+		});
+	}
+
+	public void removeAllBreakpoints() {
+		this.server.execute(() -> {
+			this.breakpoints.clear();
+			this.publish();
+		});
+	}
+
+	public void beforeTick() {
+		if (this.pausedInLastSprintTick && !this.tickRate.isSprinting()) {
+			this.pausedInLastSprintTick = false;
+			this.tickRate.setFrozen(true);
+		}
+		if (this.recorder.hasTriggered()) {
+			this.showRecording();
+			this.pauseAtBreakpoint();
+			this.publish();
+		}
+	}
+
 	public void beforeBlockChange(LevelChunk chunk, BlockPos pos, BlockState after) {
 		if (!this.active || this.finishingChunk) {
 			return;
 		}
 		boolean partOfTick = this.insideTick && this.tickRate.runsNormally();
 		boolean duringPause = !partOfTick && this.tickRate.isFrozen();
-		if (!this.stepTick && !duringPause) {
+		if (!this.stepTick && !duringPause && this.breakpoints.isEmpty()) {
+			return;
+		}
+		if (after.isAir() && chunk.getSection(chunk.getSectionIndex(pos.getY())).hasOnlyAir()) {
 			return;
 		}
 		BlockState before = chunk.getBlockState(pos);
@@ -108,8 +146,12 @@ public final class TickDebugger {
 		}
 		if (duringPause) {
 			this.intervened = true;
-		} else {
-			this.recorder.record(chunk, pos, before);
+			return;
+		}
+		GlobalPos position = GlobalPos.of(chunk.getLevel().dimension(), pos.immutable());
+		this.recorder.record(position, before, after);
+		if (this.breakpoints.contains(position)) {
+			this.recorder.trigger(position, before, after);
 		}
 	}
 
@@ -120,14 +162,15 @@ public final class TickDebugger {
 	private void start() {
 		this.active = true;
 		this.frozenBeforeStart = this.frozenApartFromSprint();
-		this.intervened = false;
-		this.steps = 0;
-		this.changes = Map.of();
+		this.forgetPause();
 	}
 
 	private void stop() {
 		this.active = false;
-		if (this.frozenApartFromSprint() && !this.frozenBeforeStart) {
+		this.recorder.clear();
+		boolean frozen = this.tickRate.isFrozen() || this.frozenApartFromSprint();
+		this.pausedInLastSprintTick = false;
+		if (frozen && !this.frozenBeforeStart) {
 			this.tickRate.stopSprinting();
 			this.tickRate.setFrozen(false);
 		}
@@ -147,6 +190,34 @@ public final class TickDebugger {
 			this.tickRate.stopStepping();
 		}
 		this.tickRate.setFrozen(true);
+		this.pausedInLastSprintTick = this.tickRate.isSprinting();
+	}
+
+	private void pauseAtBreakpoint() {
+		if (!this.tickRate.isFrozen()) {
+			this.steps = 0;
+			this.intervened = false;
+		}
+		this.forgetEndedFreeze();
+		this.pause();
+	}
+
+	private void showRecording() {
+		this.changes = this.recorder.changes();
+		this.triggered = this.recorder.triggered();
+	}
+
+	private void forgetEndedFreeze() {
+		if (!this.frozenApartFromSprint()) {
+			this.frozenBeforeStart = false;
+		}
+	}
+
+	private void forgetPause() {
+		this.steps = 0;
+		this.intervened = false;
+		this.changes = Map.of();
+		this.triggered = List.of();
 	}
 
 	private void beginTick() {
@@ -156,10 +227,17 @@ public final class TickDebugger {
 	}
 
 	private void endTick() {
+		boolean hitBreakpoint = this.recorder.hasTriggered();
+		if (this.stepTick || hitBreakpoint) {
+			this.showRecording();
+		}
 		if (this.stepTick) {
-			this.changes = this.recorder.finish();
 			this.steps++;
 		}
+		if (hitBreakpoint) {
+			this.pauseAtBreakpoint();
+		}
+		this.recorder.clear();
 		this.insideTick = false;
 		this.stepTick = false;
 		this.publish();
@@ -167,18 +245,24 @@ public final class TickDebugger {
 
 	private void publish() {
 		if (!this.active) {
-			this.snapshot = DebugSnapshot.INACTIVE;
+			this.snapshot = DebugSnapshot.inactive(this.breakpoints.all());
 			return;
 		}
 		boolean paused = this.tickRate.isFrozen();
 		if (!paused) {
-			this.steps = 0;
-			this.changes = Map.of();
-			this.intervened = false;
+			this.pausedInLastSprintTick = false;
+			this.forgetPause();
 		}
-		if (!this.frozenApartFromSprint()) {
-			this.frozenBeforeStart = false;
-		}
-		this.snapshot = new DebugSnapshot(true, paused, this.server.overworld().getGameTime(), this.steps, this.intervened, this.changes);
+		this.forgetEndedFreeze();
+		this.snapshot = new DebugSnapshot(
+			true,
+			paused,
+			this.server.overworld().getGameTime(),
+			this.steps,
+			this.intervened,
+			this.changes,
+			this.triggered,
+			this.breakpoints.all()
+		);
 	}
 }

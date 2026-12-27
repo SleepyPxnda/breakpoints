@@ -19,19 +19,22 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		DebuggerSettings settings = new DebuggerSettings(DebuggerSettings.defaultFile());
 		DebuggerKeys keys = DebuggerKeys.register();
-		ChangedBlockMarkers markers = new ChangedBlockMarkers(settings);
+		WorldMarkers markers = new WorldMarkers(settings);
 
+		HudElementRegistry.addFirst(RedstoneDebugger.id("numbers"), new BlockNumbers(settings));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.SLEEP, RedstoneDebugger.id("frame"), new ScreenFrame(settings));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT, RedstoneDebugger.id("panel"), new DebuggerPanel(settings, keys));
 		LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register((context, hit) ->
 			markers.show(Minecraft.getInstance().levelRenderer, context.level(), context.camera().position())
 		);
 
+		KeyPresses breakpoint = new KeyPresses(keys.breakpoint());
 		KeyPresses toggle = new KeyPresses(keys.toggle());
 		KeyPresses step = new KeyPresses(keys.step());
 		KeyPresses pause = new KeyPresses(keys.pause());
 		KeyPresses openSettings = new KeyPresses(keys.settings());
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			boolean breakpointPressed = breakpoint.pressed();
 			boolean toggled = toggle.pressed();
 			boolean stepped = step.clicked();
 			boolean paused = pause.pressed();
@@ -44,6 +47,9 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 					explainSingleplayerOnly(client);
 				}
 				return;
+			}
+			if (breakpointPressed && client.level != null) {
+				BreakpointTarget.find(client, debugger.snapshot().breakpointsIn(client.level.dimension())).ifPresent(debugger::toggleBreakpoint);
 			}
 			if (toggled) {
 				debugger.toggleActive();

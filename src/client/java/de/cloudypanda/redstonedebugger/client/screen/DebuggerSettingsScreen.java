@@ -11,6 +11,7 @@ import de.cloudypanda.redstonedebugger.client.ui.Canvas;
 import de.cloudypanda.redstonedebugger.client.ui.Palette;
 import de.cloudypanda.redstonedebugger.client.ui.Region;
 import de.cloudypanda.redstonedebugger.client.ui.TextStyle;
+import de.cloudypanda.redstonedebugger.debug.TickDebugger;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.stream.Stream;
@@ -35,6 +36,7 @@ public final class DebuggerSettingsScreen extends Screen {
 	private final DebuggerKeys keys;
 	private final List<Group> columns;
 	private final Group inGame;
+	private final ActionButton removeBreakpoints;
 	private final ActionButton changeKeys;
 	private final ActionButton reset;
 	private final ActionButton done;
@@ -52,9 +54,15 @@ public final class DebuggerSettingsScreen extends Screen {
 		this.columns = List.of(
 			new Group(translate("color"), Stream.of(AccentColor.values()).map(this::colorOption).toList()),
 			new Group(translate("position"), Stream.of(PanelCorner.values()).map(this::cornerOption).toList()),
-			new Group(translate("infos"), this.toggles(Toggle.TICK, Toggle.STEPS, Toggle.CHANGED_BLOCKS, Toggle.KEYS))
+			new Group(translate("infos"), this.toggles(Toggle.TICK, Toggle.STEPS, Toggle.CHANGED_BLOCKS, Toggle.CHANGE_ORDER, Toggle.KEYS))
 		);
-		this.inGame = new Group(translate("in_game"), this.toggles(Toggle.FRAME, Toggle.MARKERS));
+		this.inGame = new Group(translate("in_game"), this.toggles(Toggle.FRAME, Toggle.MARKERS, Toggle.NUMBERS));
+		this.removeBreakpoints = new ActionButton(
+			settings,
+			ActionButton.Kind.SECONDARY,
+			translate("breakpoints.remove"),
+			DebuggerSettingsScreen::removeAllBreakpoints
+		);
 		this.changeKeys = new ActionButton(settings, ActionButton.Kind.SECONDARY, translate("change_keys"), this::openKeys);
 		this.reset = new ActionButton(settings, ActionButton.Kind.GHOST, translate("reset"), this::resetSettings);
 		this.done = new ActionButton(settings, ActionButton.Kind.PRIMARY, translate("done"), this::onClose);
@@ -64,6 +72,7 @@ public final class DebuggerSettingsScreen extends Screen {
 	protected void init() {
 		this.columns.forEach(group -> group.options().forEach(this::addRenderableWidget));
 		this.inGame.options().forEach(this::addRenderableWidget);
+		this.addRenderableWidget(this.removeBreakpoints);
 		this.addRenderableWidget(this.changeKeys);
 		this.addRenderableWidget(this.reset);
 		this.addRenderableWidget(this.done);
@@ -82,6 +91,8 @@ public final class DebuggerSettingsScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		int breakpoints = breakpointCount();
+		this.removeBreakpoints.active = breakpoints > 0;
 		Canvas canvas = new Canvas(graphics);
 		canvas.outlinedFill(this.dialog, 12, Palette.SURFACE_OVERLAY, Palette.LINE);
 		int left = this.dialog.x() + this.spacing;
@@ -92,6 +103,14 @@ public final class DebuggerSettingsScreen extends Screen {
 		}
 		canvas.fill(new Region(left, this.inGameY() - this.spacing, width, 1), Palette.LINE);
 		canvas.text(TextStyle.HEADING, this.inGame.title(), left, this.inGameY(), Palette.INK);
+		canvas.text(TextStyle.HEADING, translate("breakpoints"), this.breakpointsX(), this.inGameY(), Palette.INK);
+		canvas.text(
+			TextStyle.BODY,
+			translate("breakpoints.count", breakpoints),
+			this.breakpointsX(),
+			this.inGameY() + HEADING_HEIGHT,
+			Palette.INK_MUTED
+		);
 		canvas.fill(new Region(left, this.buttonsY() - this.spacing, width, 1), Palette.LINE);
 		canvas.draw();
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
@@ -146,10 +165,13 @@ public final class DebuggerSettingsScreen extends Screen {
 			placeOptions(this.columns.get(column), this.columnX(column), this.columnsY(), this.columnWidth());
 		}
 		int left = this.dialog.x() + this.spacing;
-		placeOptions(this.inGame, left, this.inGameY(), width - 2 * this.spacing);
-		int buttonX = this.placeButton(this.changeKeys, left) + BUTTON_GAP;
-		this.placeButton(this.reset, buttonX);
-		this.placeButton(this.done, this.dialog.right() - this.spacing - ActionButton.widthFor(this.font, this.done.getMessage()));
+		placeOptions(this.inGame, left, this.inGameY(), this.halfWidth());
+		int removeY = this.inGameY() + HEADING_HEIGHT + TextStyle.BODY.lineHeight() + BUTTON_GAP;
+		this.placeButton(this.removeBreakpoints, this.breakpointsX(), removeY);
+		int buttonX = this.placeButton(this.changeKeys, left, this.buttonsY()) + BUTTON_GAP;
+		this.placeButton(this.reset, buttonX, this.buttonsY());
+		int doneX = this.dialog.right() - this.spacing - ActionButton.widthFor(this.font, this.done.getMessage());
+		this.placeButton(this.done, doneX, this.buttonsY());
 	}
 
 	private int dialogX(int windowWidth, int width) {
@@ -184,6 +206,14 @@ public final class DebuggerSettingsScreen extends Screen {
 		return this.spacing == 24 ? 44 : 36;
 	}
 
+	private int halfWidth() {
+		return (this.dialog.width() - 2 * this.spacing - COLUMN_GAP) / 2;
+	}
+
+	private int breakpointsX() {
+		return this.dialog.x() + this.spacing + this.halfWidth() + COLUMN_GAP;
+	}
+
 	private int columnWidth() {
 		return (this.dialog.width() - 2 * this.spacing - (this.columns.size() - 1) * COLUMN_GAP) / this.columns.size();
 	}
@@ -200,8 +230,8 @@ public final class DebuggerSettingsScreen extends Screen {
 		}
 	}
 
-	private int placeButton(ActionButton button, int x) {
-		Region region = new Region(x, this.buttonsY(), ActionButton.widthFor(this.font, button.getMessage()), this.buttonHeight());
+	private int placeButton(ActionButton button, int x, int y) {
+		Region region = new Region(x, y, ActionButton.widthFor(this.font, button.getMessage()), this.buttonHeight());
 		button.place(region);
 		return region.right();
 	}
@@ -253,8 +283,20 @@ public final class DebuggerSettingsScreen extends Screen {
 		this.arrange();
 	}
 
-	private static Component translate(String key) {
-		return Component.translatable("redstone-debugger.settings." + key);
+	private static int breakpointCount() {
+		TickDebugger debugger = TickDebugger.current();
+		return debugger == null ? 0 : debugger.snapshot().breakpoints().size();
+	}
+
+	private static void removeAllBreakpoints() {
+		TickDebugger debugger = TickDebugger.current();
+		if (debugger != null) {
+			debugger.removeAllBreakpoints();
+		}
+	}
+
+	private static Component translate(String key, Object... arguments) {
+		return Component.translatable("redstone-debugger.settings." + key, arguments);
 	}
 
 	private record Group(Component title, List<OptionButton> options) {

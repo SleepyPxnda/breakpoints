@@ -5,6 +5,10 @@ import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.TickDebugger;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 
 @SuppressWarnings("UnstableApiUsage")
 final class DebuggerControls {
@@ -17,8 +21,21 @@ final class DebuggerControls {
 		this.context = context;
 	}
 
+	void breakpoint() {
+		this.press(InputConstants.KEY_F6);
+	}
+
+	void toggleBreakpoints(ResourceKey<Level> dimension, BlockPos... positions) {
+		for (BlockPos pos : positions) {
+			this.debugger().toggleBreakpoint(GlobalPos.of(dimension, pos));
+		}
+		this.context.waitTicks(SETTLE_TICKS);
+	}
+
 	void toggle() {
+		boolean active = this.snapshot().active();
 		this.press(InputConstants.KEY_F7);
+		this.context.waitFor(client -> this.snapshot().active() != active);
 	}
 
 	void step() {
@@ -48,11 +65,15 @@ final class DebuggerControls {
 	}
 
 	DebugSnapshot snapshot() {
+		return this.debugger().snapshot();
+	}
+
+	private TickDebugger debugger() {
 		TickDebugger debugger = TickDebugger.current();
 		if (debugger == null) {
 			throw new AssertionError("The debugger is not attached to the world");
 		}
-		return debugger.snapshot();
+		return debugger;
 	}
 
 	private void press(int key) {

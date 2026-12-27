@@ -51,7 +51,7 @@ final class ActionButton extends PlacedButton {
 	private int textColor() {
 		return switch (this.kind) {
 			case PRIMARY -> Palette.ON_ACCENT;
-			case SECONDARY -> Palette.INK;
+			case SECONDARY -> this.active ? Palette.INK : Palette.INK_MUTED;
 			case GHOST -> this.isHovered() ? Palette.INK : Palette.INK_MUTED;
 		};
 	}

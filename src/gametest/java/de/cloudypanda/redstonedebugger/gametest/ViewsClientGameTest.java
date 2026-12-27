@@ -3,11 +3,7 @@ package de.cloudypanda.redstonedebugger.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import de.cloudypanda.redstonedebugger.client.screen.DebuggerSettingsScreen;
 import de.cloudypanda.redstonedebugger.client.settings.AccentColor;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Path;
-import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -27,7 +23,7 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		context.getInput().resizeWindow(1280, 720);
-		useLanguage(context, "de_de");
+		Screenshots.useLanguage(context, "de_de");
 		DebuggerControls controls = new DebuggerControls(context);
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			this.showCircuit(context, world);
@@ -36,10 +32,10 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 			context.takeScreenshot("debug-mode-running");
 
 			controls.pauseOrResume();
-			for (int step = 0; step < STEPS_UNTIL_CHANGE && controls.snapshot().changesIn(Level.OVERWORLD).size() < 3; step++) {
+			for (int step = 0; step < STEPS_UNTIL_CHANGE && controls.snapshot().changesIn(Level.OVERWORLD).positions().size() < 3; step++) {
 				controls.step();
 			}
-			DebuggerControls.check(!controls.snapshot().changesIn(Level.OVERWORLD).isEmpty(), "A step should change blocks");
+			DebuggerControls.check(!controls.snapshot().changesIn(Level.OVERWORLD).positions().isEmpty(), "A step should change blocks");
 			DebuggerControls.check(
 				markerPixels(context.takeScreenshot("debug-mode-paused")) > FEWEST_MARKER_PIXELS,
 				"The changed blocks should be outlined"
@@ -83,7 +79,7 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 			context.getInput().resizeWindow(1280, 720);
 			controls.toggle();
 		}
-		useLanguage(context, "en_us");
+		Screenshots.useLanguage(context, "en_us");
 	}
 
 	private static boolean settingsOpen(ClientGameTestContext context) {
@@ -91,21 +87,7 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 	}
 
 	private static int markerPixels(Path screenshot) {
-		try {
-			BufferedImage image = ImageIO.read(screenshot.toFile());
-			int color = AccentColor.MAGENTA.argb();
-			int count = 0;
-			for (int y = image.getHeight() / 3; y < image.getHeight() * 3 / 4; y++) {
-				for (int x = image.getWidth() / 4; x < image.getWidth() * 7 / 8; x++) {
-					if (image.getRGB(x, y) == color) {
-						count++;
-					}
-				}
-			}
-			return count;
-		} catch (IOException exception) {
-			throw new UncheckedIOException(exception);
-		}
+		return Screenshots.countPixels(screenshot, AccentColor.MAGENTA.argb(), 1 / 4.0, 1 / 3.0, 7 / 8.0, 3 / 4.0);
 	}
 
 	private void showCircuit(ClientGameTestContext context, TestSingleplayerContext world) {
@@ -121,14 +103,5 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		context.getInput().lookAt(OBSERVER.offset(1, 0, 0));
 		world.getConnection().waitForChunksRender();
-	}
-
-	private static void useLanguage(ClientGameTestContext context, String language) {
-		var reload = context.computeOnClient(client -> {
-			client.getLanguageManager().setSelected(language);
-			client.options.languageCode = language;
-			return client.reloadResourcePacks();
-		});
-		context.waitFor(client -> reload.isDone() && client.gui.overlay() == null, 1200);
 	}
 }
