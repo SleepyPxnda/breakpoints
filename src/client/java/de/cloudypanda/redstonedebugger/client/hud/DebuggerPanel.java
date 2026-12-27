@@ -1,0 +1,224 @@
+package de.cloudypanda.redstonedebugger.client.hud;
+
+import de.cloudypanda.redstonedebugger.RedstoneDebugger;
+import de.cloudypanda.redstonedebugger.client.DebuggerKeys;
+import de.cloudypanda.redstonedebugger.client.settings.DebuggerSettings;
+import de.cloudypanda.redstonedebugger.client.settings.PanelCorner;
+import de.cloudypanda.redstonedebugger.client.settings.Toggle;
+import de.cloudypanda.redstonedebugger.client.ui.Canvas;
+import de.cloudypanda.redstonedebugger.client.ui.Palette;
+import de.cloudypanda.redstonedebugger.client.ui.Region;
+import de.cloudypanda.redstonedebugger.client.ui.TextStyle;
+import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
+import de.cloudypanda.redstonedebugger.debug.TickDebugger;
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+
+public final class DebuggerPanel implements HudElement {
+	public static final int MARGIN = 20;
+	public static final int WIDTH = 300;
+	private static final int PADDING = 16;
+	private static final int GAP = 12;
+	private static final int CONTENT_WIDTH = WIDTH - 2 * PADDING;
+	private static final int BANNER_HEIGHT = 40;
+	private static final int ROW_GAP = 6;
+	private static final int KEY_PADDING = 6;
+	private static final int KEY_HEIGHT = 22;
+	private static final int KEY_LINE_GAP = 8;
+	private static final int WARNING_PADDING_X = 12;
+	private static final int WARNING_PADDING_Y = 8;
+
+	private final DebuggerSettings settings;
+	private final DebuggerKeys keys;
+
+	public DebuggerPanel(DebuggerSettings settings, DebuggerKeys keys) {
+		this.settings = settings;
+		this.keys = keys;
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+		TickDebugger debugger = TickDebugger.current();
+		if (debugger == null) {
+			return;
+		}
+		DebugSnapshot snapshot = debugger.snapshot();
+		if (snapshot.active()) {
+			Canvas canvas = new Canvas(graphics);
+			this.draw(canvas, snapshot);
+			canvas.draw();
+		}
+	}
+
+	private void draw(Canvas canvas, DebugSnapshot snapshot) {
+		int accent = this.settings.color().argb();
+		List<Row> rows = this.rows(snapshot);
+		List<FormattedCharSequence> warning = snapshot.intervened()
+			? canvas.wrap(TextStyle.SMALL, translate("intervention.text"), CONTENT_WIDTH - 2 * WARNING_PADDING_X)
+			: List.of();
+		List<PlacedHint> hints = this.placeHints(canvas, this.hints(snapshot));
+
+		int rowsHeight = rows.isEmpty() ? 0 : rows.size() * (TextStyle.SMALL.lineHeight() + ROW_GAP) - ROW_GAP;
+		int warningHeight = warning.isEmpty() ? 0 : (warning.size() + 1) * TextStyle.SMALL.lineHeight() + 2 * WARNING_PADDING_Y;
+		int hintsHeight = hints.isEmpty() ? 0 : 1 + GAP + hints.getLast().y() + KEY_HEIGHT;
+		int height = 2 * PADDING + TextStyle.WORDMARK.lineHeight() + GAP + BANNER_HEIGHT
+			+ withGap(rowsHeight) + withGap(warningHeight) + withGap(hintsHeight);
+
+		PanelCorner corner = this.settings.corner();
+		int left = corner.left() ? MARGIN : canvas.width() - MARGIN - WIDTH;
+		int top = corner.top() ? MARGIN : canvas.height() - MARGIN - height;
+		int x = left + PADDING;
+		int y = top + PADDING;
+		canvas.outlinedFill(new Region(left, top, WIDTH, height), 12, Palette.SURFACE_RAISED, Palette.LINE);
+
+		canvas.text(TextStyle.WORDMARK, Component.literal(RedstoneDebugger.MOD_ID), x, y, accent);
+		y += TextStyle.WORDMARK.lineHeight() + GAP;
+
+		drawBanner(canvas, snapshot.paused(), x, y, accent);
+		y += BANNER_HEIGHT;
+
+		if (!rows.isEmpty()) {
+			drawRows(canvas, rows, x, y + GAP);
+			y += withGap(rowsHeight);
+		}
+		if (!warning.isEmpty()) {
+			drawWarning(canvas, warning, new Region(x, y + GAP, CONTENT_WIDTH, warningHeight));
+			y += withGap(warningHeight);
+		}
+		if (!hints.isEmpty()) {
+			canvas.fill(new Region(x, y + GAP, CONTENT_WIDTH, 1), Palette.LINE);
+			drawHints(canvas, hints, x, y + GAP + 1 + GAP);
+		}
+	}
+
+	private static void drawBanner(Canvas canvas, boolean paused, int x, int y, int accent) {
+		int textY = y + (BANNER_HEIGHT - TextStyle.HEADING.lineHeight()) / 2;
+		int iconY = y + (BANNER_HEIGHT - 14) / 2;
+		if (paused) {
+			canvas.roundedFill(new Region(x, y, CONTENT_WIDTH, BANNER_HEIGHT), 8, accent);
+			canvas.pauseIcon(x + 12, iconY, Palette.ON_ACCENT);
+			canvas.text(TextStyle.HEADING, translate("paused"), x + 34, textY, Palette.ON_ACCENT);
+		} else {
+			canvas.playIcon(x, iconY, accent);
+			canvas.text(TextStyle.HEADING, translate("running"), x + 22, textY, accent);
+		}
+	}
+
+	private static void drawRows(Canvas canvas, List<Row> rows, int x, int y) {
+		int rowY = y;
+		for (Row row : rows) {
+			canvas.text(TextStyle.SMALL, row.label(), x, rowY, Palette.INK_MUTED);
+			int valueX = x + CONTENT_WIDTH - canvas.textWidth(TextStyle.CODE, row.value());
+			canvas.text(TextStyle.CODE, row.value(), valueX, rowY - 1, Palette.INK);
+			rowY += TextStyle.SMALL.lineHeight() + ROW_GAP;
+		}
+	}
+
+	private static void drawWarning(Canvas canvas, List<FormattedCharSequence> lines, Region region) {
+		canvas.outlinedFill(region, 8, Palette.WARNING_SUBTLE, Palette.WARNING);
+		int x = region.x() + WARNING_PADDING_X;
+		int y = region.y() + WARNING_PADDING_Y;
+		canvas.text(TextStyle.SMALL_STRONG, translate("intervention.title"), x, y, Palette.WARNING);
+		for (FormattedCharSequence line : lines) {
+			y += TextStyle.SMALL.lineHeight();
+			canvas.text(TextStyle.SMALL, line, x, y, Palette.INK);
+		}
+	}
+
+	private static void drawHints(Canvas canvas, List<PlacedHint> hints, int x, int y) {
+		for (PlacedHint hint : hints) {
+			int hintX = x + hint.x();
+			int hintY = y + hint.y();
+			canvas.outlinedFill(new Region(hintX, hintY, hint.keyWidth(), KEY_HEIGHT), 4, Palette.SURFACE_OVERLAY, Palette.LINE);
+			canvas.text(TextStyle.CODE, hint.hint().key(), hintX + KEY_PADDING, hintY + 1, Palette.INK);
+			canvas.text(TextStyle.SMALL, hint.hint().label(), hintX + hint.keyWidth() + KEY_PADDING, hintY + 2, Palette.INK_MUTED);
+		}
+	}
+
+	private List<Row> rows(DebugSnapshot snapshot) {
+		List<Row> rows = new ArrayList<>();
+		this.addRow(rows, Toggle.TICK, snapshot.tick());
+		if (snapshot.paused()) {
+			this.addRow(rows, Toggle.STEPS, snapshot.steps());
+			this.addRow(rows, Toggle.CHANGED_BLOCKS, changedBlocks(snapshot));
+		}
+		return rows;
+	}
+
+	private void addRow(List<Row> rows, Toggle toggle, long value) {
+		if (this.settings.shows(toggle)) {
+			String language = Minecraft.getInstance().getLanguageManager().getSelected();
+			NumberFormat format = NumberFormat.getIntegerInstance(Locale.forLanguageTag(language.replace('_', '-')));
+			rows.add(new Row(toggle.label(), Component.literal(format.format(value))));
+		}
+	}
+
+	private static int changedBlocks(DebugSnapshot snapshot) {
+		var level = Minecraft.getInstance().level;
+		return level == null ? 0 : snapshot.changesIn(level.dimension()).size();
+	}
+
+	private List<Hint> hints(DebugSnapshot snapshot) {
+		if (!this.settings.shows(Toggle.KEYS)) {
+			return List.of();
+		}
+		List<Hint> hints = new ArrayList<>();
+		if (snapshot.paused()) {
+			addHint(hints, this.keys.step(), "hint.step");
+			addHint(hints, this.keys.pause(), "hint.resume");
+		} else {
+			addHint(hints, this.keys.pause(), "hint.pause");
+		}
+		addHint(hints, this.keys.toggle(), "hint.stop");
+		return hints;
+	}
+
+	private static void addHint(List<Hint> hints, KeyMapping key, String label) {
+		if (!key.isUnbound()) {
+			hints.add(new Hint(key.getTranslatedKeyMessage(), translate(label)));
+		}
+	}
+
+	private List<PlacedHint> placeHints(Canvas canvas, List<Hint> hints) {
+		List<PlacedHint> placed = new ArrayList<>();
+		int x = 0;
+		int y = 0;
+		for (Hint hint : hints) {
+			int keyWidth = canvas.textWidth(TextStyle.CODE, hint.key()) + 2 * KEY_PADDING + 2;
+			int width = keyWidth + KEY_PADDING + canvas.textWidth(TextStyle.SMALL, hint.label());
+			if (x > 0 && x + width > CONTENT_WIDTH) {
+				x = 0;
+				y += KEY_HEIGHT + KEY_LINE_GAP;
+			}
+			placed.add(new PlacedHint(hint, x, y, keyWidth));
+			x += width + GAP;
+		}
+		return placed;
+	}
+
+	private static int withGap(int height) {
+		return height == 0 ? 0 : height + GAP;
+	}
+
+	private static Component translate(String key) {
+		return Component.translatable("redstone-debugger.panel." + key);
+	}
+
+	private record Row(Component label, Component value) {
+	}
+
+	private record Hint(Component key, Component label) {
+	}
+
+	private record PlacedHint(Hint hint, int x, int y, int keyWidth) {
+	}
+}

@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "de.cloudypanda.redstonedebugger.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["LevelChunkMixin", "ServerTickRateManagerAccessor"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
