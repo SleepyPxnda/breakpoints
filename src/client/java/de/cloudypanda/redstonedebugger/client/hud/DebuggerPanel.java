@@ -9,6 +9,7 @@ import de.cloudypanda.redstonedebugger.client.ui.Canvas;
 import de.cloudypanda.redstonedebugger.client.ui.Palette;
 import de.cloudypanda.redstonedebugger.client.ui.Region;
 import de.cloudypanda.redstonedebugger.client.ui.TextStyle;
+import de.cloudypanda.redstonedebugger.debug.BlockChange;
 import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.TickDebugger;
 import java.text.NumberFormat;
@@ -21,7 +22,10 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.level.Level;
 
 public final class DebuggerPanel implements HudElement {
 	public static final int MARGIN = 20;
@@ -67,11 +71,25 @@ public final class DebuggerPanel implements HudElement {
 			: List.of();
 		List<PlacedHint> hints = this.placeHints(canvas, this.hints(snapshot));
 
+		ResourceKey<Level> dimension = currentDimension();
 		int rowsHeight = rows.isEmpty() ? 0 : rows.size() * (TextStyle.SMALL.lineHeight() + ROW_GAP) - ROW_GAP;
 		int warningHeight = warning.isEmpty() ? 0 : (warning.size() + 1) * TextStyle.SMALL.lineHeight() + 2 * WARNING_PADDING_Y;
-		int hintsHeight = hints.isEmpty() ? 0 : 1 + GAP + hints.getLast().y() + KEY_HEIGHT;
+		int hintsHeight = heightOf(hints);
 		int height = 2 * PADDING + TextStyle.WORDMARK.lineHeight() + GAP + BANNER_HEIGHT
 			+ withGap(rowsHeight) + withGap(warningHeight) + withGap(hintsHeight);
+		int availableHeight = canvas.height() - 2 * MARGIN;
+		BreakpointBox breakpoints = new BreakpointBox(snapshot.triggered(), dimension, availableHeight - height - GAP);
+		height += withGap(breakpoints.height());
+		List<BlockChange> shownOrder = this.settings.shows(Toggle.CHANGE_ORDER) ? snapshot.changesIn(dimension).order() : List.of();
+		int orderSpace = availableHeight - height - 2 * GAP - 1;
+		ChangeOrderList order = new ChangeOrderList(shownOrder, snapshot.triggeredIn(dimension), orderSpace);
+		if (order.isCramped()) {
+			order = new ChangeOrderList(shownOrder, snapshot.triggeredIn(dimension), orderSpace + withGap(hintsHeight));
+			height -= withGap(hintsHeight);
+			hints = List.of();
+		}
+		int orderHeight = order.height() == 0 ? 0 : 1 + GAP + order.height();
+		height += withGap(orderHeight);
 
 		PanelCorner corner = this.settings.corner();
 		int left = corner.left() ? MARGIN : canvas.width() - MARGIN - WIDTH;
@@ -86,6 +104,10 @@ public final class DebuggerPanel implements HudElement {
 		drawBanner(canvas, snapshot.paused(), x, y, accent);
 		y += BANNER_HEIGHT;
 
+		if (breakpoints.height() > 0) {
+			breakpoints.draw(canvas, x, y + GAP, CONTENT_WIDTH, accent);
+			y += withGap(breakpoints.height());
+		}
 		if (!rows.isEmpty()) {
 			drawRows(canvas, rows, x, y + GAP);
 			y += withGap(rowsHeight);
@@ -93,6 +115,11 @@ public final class DebuggerPanel implements HudElement {
 		if (!warning.isEmpty()) {
 			drawWarning(canvas, warning, new Region(x, y + GAP, CONTENT_WIDTH, warningHeight));
 			y += withGap(warningHeight);
+		}
+		if (orderHeight > 0) {
+			canvas.fill(new Region(x, y + GAP, CONTENT_WIDTH, 1), Palette.LINE);
+			order.draw(canvas, x, y + GAP + 1 + GAP, CONTENT_WIDTH, accent);
+			y += withGap(orderHeight);
 		}
 		if (!hints.isEmpty()) {
 			canvas.fill(new Region(x, y + GAP, CONTENT_WIDTH, 1), Palette.LINE);
@@ -148,23 +175,32 @@ public final class DebuggerPanel implements HudElement {
 		List<Row> rows = new ArrayList<>();
 		this.addRow(rows, Toggle.TICK, snapshot.tick());
 		if (snapshot.paused()) {
-			this.addRow(rows, Toggle.STEPS, snapshot.steps());
-			this.addRow(rows, Toggle.CHANGED_BLOCKS, changedBlocks(snapshot));
+			if (snapshot.steps() > 0) {
+				this.addRow(rows, Toggle.STEPS, snapshot.steps());
+			}
+			this.addRow(rows, Toggle.CHANGED_BLOCKS, snapshot.changesIn(currentDimension()).positions().size());
+		}
+		if (!snapshot.breakpoints().isEmpty()) {
+			rows.add(new Row(translate("breakpoints"), number(snapshot.breakpoints().size())));
 		}
 		return rows;
 	}
 
 	private void addRow(List<Row> rows, Toggle toggle, long value) {
 		if (this.settings.shows(toggle)) {
-			String language = Minecraft.getInstance().getLanguageManager().getSelected();
-			NumberFormat format = NumberFormat.getIntegerInstance(Locale.forLanguageTag(language.replace('_', '-')));
-			rows.add(new Row(toggle.label(), Component.literal(format.format(value))));
+			rows.add(new Row(toggle.label(), number(value)));
 		}
 	}
 
-	private static int changedBlocks(DebugSnapshot snapshot) {
+	private static Component number(long value) {
+		String language = Minecraft.getInstance().getLanguageManager().getSelected();
+		NumberFormat format = NumberFormat.getIntegerInstance(Locale.forLanguageTag(language.replace('_', '-')));
+		return Component.literal(format.format(value));
+	}
+
+	private static ResourceKey<Level> currentDimension() {
 		var level = Minecraft.getInstance().level;
-		return level == null ? 0 : snapshot.changesIn(level.dimension()).size();
+		return level == null ? Level.OVERWORLD : level.dimension();
 	}
 
 	private List<Hint> hints(DebugSnapshot snapshot) {
@@ -178,6 +214,7 @@ public final class DebuggerPanel implements HudElement {
 		} else {
 			addHint(hints, this.keys.pause(), "hint.pause");
 		}
+		addHint(hints, this.keys.breakpoint(), "hint.breakpoint");
 		addHint(hints, this.keys.toggle(), "hint.stop");
 		return hints;
 	}
@@ -205,12 +242,16 @@ public final class DebuggerPanel implements HudElement {
 		return placed;
 	}
 
+	private static int heightOf(List<PlacedHint> hints) {
+		return hints.isEmpty() ? 0 : 1 + GAP + hints.getLast().y() + KEY_HEIGHT;
+	}
+
 	private static int withGap(int height) {
 		return height == 0 ? 0 : height + GAP;
 	}
 
-	private static Component translate(String key) {
-		return Component.translatable("redstone-debugger.panel." + key);
+	static MutableComponent translate(String key, Object... arguments) {
+		return Component.translatable("redstone-debugger.panel." + key, arguments);
 	}
 
 	private record Row(Component label, Component value) {

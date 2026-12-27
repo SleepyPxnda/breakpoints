@@ -33,6 +33,18 @@ final class TestCircuit {
 		this.barrel = this.hopper.below(2);
 	}
 
+	BlockPos lamp() {
+		return this.observer.west(2);
+	}
+
+	BlockPos piston() {
+		return this.observer.east(2);
+	}
+
+	BlockPos pushedBlock() {
+		return this.observer.east(3);
+	}
+
 	void build(ServerLevel level) {
 		for (int x = -2; x <= 4; x++) {
 			this.place(level, this.observer.offset(x, -1, 0), Blocks.SMOOTH_STONE.defaultBlockState());
@@ -40,10 +52,10 @@ final class TestCircuit {
 		this.place(level, this.barrel, Blocks.BARREL.defaultBlockState());
 		this.place(level, this.hopper.below(), Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
 		this.place(level, this.hopper, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
-		this.place(level, this.observer.west(2), Blocks.REDSTONE_LAMP.defaultBlockState());
+		this.place(level, this.lamp(), Blocks.REDSTONE_LAMP.defaultBlockState());
 		this.place(level, this.observer.west(), Blocks.REPEATER.defaultBlockState().setValue(RepeaterBlock.FACING, Direction.EAST));
-		this.place(level, this.observer.east(2), Blocks.STICKY_PISTON.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.EAST));
-		this.place(level, this.observer.east(3), Blocks.STONE.defaultBlockState());
+		this.place(level, this.piston(), Blocks.STICKY_PISTON.defaultBlockState().setValue(DirectionalBlock.FACING, Direction.EAST));
+		this.place(level, this.pushedBlock(), Blocks.STONE.defaultBlockState());
 		for (int index = 0; index < ITEMS.size(); index++) {
 			this.dropItem(level, index);
 		}

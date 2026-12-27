@@ -9,11 +9,13 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class NeutralityClientGameTest implements FabricClientGameTest {
 	private static final int COMPARED_TICKS = 120;
 	private static final int REST_TICKS = 40;
+	private static final int FEWEST_PAUSES = 10;
 	private static final TestCircuit CIRCUIT = new TestCircuit(new BlockPos(16, -50, 16));
 
 	private final List<String> recording = new ArrayList<>();
@@ -38,8 +40,15 @@ public final class NeutralityClientGameTest implements FabricClientGameTest {
 			this.pauseAndStep(context, controls, 12);
 			List<String> debugged = this.finishCircuit(context, world.getServer());
 			controls.toggle();
-
 			compare(undisturbed, debugged);
+
+			context.waitTicks(REST_TICKS);
+			controls.toggle();
+			controls.toggleBreakpoints(Level.OVERWORLD, CIRCUIT.lamp(), CIRCUIT.piston(), CIRCUIT.pushedBlock());
+			this.startCircuit(world.getServer());
+			this.resumeAtEveryBreakpoint(context, controls);
+			List<String> interrupted = this.finishCircuit(context, world.getServer());
+			compare(undisturbed, interrupted);
 		}
 	}
 
@@ -55,6 +64,20 @@ public final class NeutralityClientGameTest implements FabricClientGameTest {
 		DebuggerControls.checkEquals(steps, controls.snapshot().steps(), "Counted steps");
 		controls.pauseOrResume();
 		DebuggerControls.check(!controls.snapshot().paused(), "The world should be running again");
+	}
+
+	private void resumeAtEveryBreakpoint(ClientGameTestContext context, DebuggerControls controls) {
+		int pauses = 0;
+		while (this.recording.size() < COMPARED_TICKS) {
+			if (controls.snapshot().paused()) {
+				DebuggerControls.check(!controls.snapshot().triggered().isEmpty(), "Only breakpoints should pause the circuit");
+				pauses++;
+				controls.pauseOrResume();
+			} else {
+				context.waitTick();
+			}
+		}
+		DebuggerControls.check(pauses >= FEWEST_PAUSES, "The breakpoints should pause often, but paused " + pauses + " times");
 	}
 
 	private void startCircuit(TestServerContext server) {

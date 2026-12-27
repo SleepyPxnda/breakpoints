@@ -4,22 +4,37 @@ A Minecraft mod that debugs redstone the way an IDE debugs code: set breakpoints
 
 It only observes. Circuits and tick-perfect farms behave exactly as they do without the mod.
 
-**Status:** you can pause the world, run it tick by tick and see which blocks changed. Breakpoints and signal inspection are not built yet.
+**Status:** you can set breakpoints, pause the world, run it tick by tick and see which blocks changed in which order. Signal inspection is not built yet.
 
 ## Usage
 
-![The world is paused, the panel shows the tick and the changed blocks are outlined](docs/screenshots/paused.png)
+![A breakpoint paused the world, the panel lists the changes of the tick in order and the blocks carry the same numbers](docs/screenshots/breakpoint.png)
 
 | Key | What it does |
 | --- | --- |
+| F6 | Sets or removes a breakpoint on the block you look at, up to 32 blocks away |
 | F7 | Starts and stops the debugger |
 | F8 | Runs one tick while the world is paused |
 | F9 | Pauses and resumes the world |
 | F10 | Opens the settings |
 
-Change the keys in the Minecraft controls. Color, position, shown details, frame and markers are in the settings and are stored in `config/redstone-debugger.json`.
+Change the keys in the Minecraft controls. Color, position, shown details, frame, markers and numbers are in the settings and are stored in `config/redstone-debugger.json`.
 
-- After a step, every block whose state differs from before the tick is outlined. Changes outside the block state, such as hopper contents, are not shown. Only the 512 nearest blocks are outlined, the panel counts all of them.
+### Breakpoints
+
+- When the block state at a breakpoint changes, the current tick finishes and the world pauses. This includes changes that are undone within the same tick and blocks moved by a piston.
+- If the block changes between two ticks, for example because you pull a lever, the world pauses before the next tick.
+- A breakpoint belongs to the position, not to the block. If the block is gone, aim at the small cube to remove the breakpoint.
+- Breakpoints only work while the debugger is active. They are stored in `redstone-debugger.json` in the world folder. The settings can remove all of them.
+
+### Changed blocks
+
+- After a breakpoint or a step, every block that changed in the tick is outlined, even if it changed back. The panel lists the changes in the order in which Minecraft made them, and the numbers in the list are shown on the blocks. In small windows the list takes the place of the key hints.
+- Changes outside the block state, such as hopper contents, are not shown and do not trigger breakpoints.
+- Only the 512 nearest blocks are outlined and numbered, the panel counts all of them. Counts and numbers are per dimension.
+
+### Pausing
+
 - Pressing a button or placing a block while the world is paused changes the outcome. The panel then shows a warning until you resume.
 - Stopping the debugger resumes the world, unless it was already frozen by `/tick freeze` before you started it and has stayed frozen since.
 

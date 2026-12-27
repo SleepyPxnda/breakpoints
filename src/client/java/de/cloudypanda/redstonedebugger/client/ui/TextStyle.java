@@ -3,8 +3,10 @@ package de.cloudypanda.redstonedebugger.client.ui;
 import de.cloudypanda.redstonedebugger.RedstoneDebugger;
 import java.util.List;
 import net.minecraft.client.gui.Font;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 
 public enum TextStyle {
@@ -41,6 +43,16 @@ public enum TextStyle {
 
 	public List<FormattedCharSequence> wrap(Font font, Component text, int width, int unit) {
 		return font.split(this.apply(text, unit), width * unit);
+	}
+
+	FormattedCharSequence fit(Font font, Component text, int width, int unit) {
+		Component styled = this.apply(text, unit);
+		if (font.width(styled) <= width * unit) {
+			return styled.getVisualOrderText();
+		}
+		Component ellipsis = this.apply(Component.literal("…"), unit);
+		FormattedText start = font.substrByWidth(styled, Math.max(0, width * unit - font.width(ellipsis)));
+		return Language.getInstance().getVisualOrder(FormattedText.composite(start, ellipsis));
 	}
 
 	FormattedCharSequence format(Component text, int unit) {
