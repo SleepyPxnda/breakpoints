@@ -13,6 +13,10 @@ public record StoryStep(int number, List<BlockChange> changes, Component reason)
 		return this.changes.getLast();
 	}
 
+	public StepKind kind() {
+		return StepKind.of(this.first());
+	}
+
 	public Component name() {
 		Component name = StoryText.name(this.first());
 		return this.changes.size() == 1 ? name : Component.empty().append(name).append(" ×" + this.changes.size());

@@ -7,13 +7,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class RedstoneDebugger implements ModInitializer {
-	public static final String MOD_ID = "redstone-debugger";
+	public static final String MOD_ID = "breakpoints";
 	private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	@Override
 	public void onInitialize() {
 		TickDebugger.register();
-		LOGGER.info("Redstone Debugger loaded");
+		LOGGER.info("Breakpoints loaded");
 	}
 
 	public static Identifier id(String path) {

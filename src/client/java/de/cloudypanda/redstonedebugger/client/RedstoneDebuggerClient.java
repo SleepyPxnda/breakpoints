@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -20,6 +21,7 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		DebuggerSettings settings = new DebuggerSettings(DebuggerSettings.defaultFile());
+		FormerKeys.takeOver(FabricLoader.getInstance().getGameDir().resolve("options.txt"));
 		DebuggerKeys keys = DebuggerKeys.register();
 		Trace trace = new Trace();
 		WorldMarkers markers = new WorldMarkers(settings, trace);
@@ -82,7 +84,7 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 
 	private static void explainSingleplayerOnly(Minecraft client) {
 		if (client.level != null) {
-			client.gui.hud.setOverlayMessage(Component.translatable("redstone-debugger.singleplayer_only"), false);
+			client.gui.hud.setOverlayMessage(Component.translatable("breakpoints.singleplayer_only"), false);
 		}
 	}
 }

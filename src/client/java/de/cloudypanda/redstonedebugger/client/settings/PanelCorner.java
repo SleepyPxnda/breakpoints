@@ -27,6 +27,6 @@ public enum PanelCorner {
 	}
 
 	public Component label() {
-		return Component.translatable("redstone-debugger.settings.position." + this.key);
+		return Component.translatable("breakpoints.settings.position." + this.key);
 	}
 }

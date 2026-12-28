@@ -94,6 +94,6 @@ public final class StoryText {
 	}
 
 	static Component translate(String key, Object... arguments) {
-		return Component.translatable("redstone-debugger.story." + key, arguments);
+		return Component.translatable("breakpoints.story." + key, arguments);
 	}
 }

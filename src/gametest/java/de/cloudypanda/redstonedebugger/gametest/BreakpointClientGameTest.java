@@ -288,6 +288,19 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void keepsBreakpointsInTheWorld(DebuggerControls controls, TestWorldSave save) {
+		Path file = save.getSaveDirectory().resolve("breakpoints.json");
+		Path former = save.getSaveDirectory().resolve("redstone-debugger.json");
+		try {
+			Files.move(file, former);
+		} catch (IOException exception) {
+			throw new UncheckedIOException(exception);
+		}
+		expectStoredBreakpoint(controls, save);
+		DebuggerControls.check(Files.exists(file) && !Files.exists(former), "The file with the former name should be renamed");
+		expectStoredBreakpoint(controls, save);
+	}
+
+	private static void expectStoredBreakpoint(DebuggerControls controls, TestWorldSave save) {
 		try (TestSingleplayerContext world = save.open()) {
 			world.getConnection().waitForChunksRender();
 			DebuggerControls.checkEquals(List.of(at(SWITCH)), controls.snapshot().breakpoints(), "Breakpoints after reloading the world");
@@ -296,7 +309,7 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void startsWithoutBreakpointsWhenTheFileIsBroken(DebuggerControls controls, TestWorldSave save) {
-		Path file = save.getSaveDirectory().resolve("redstone-debugger.json");
+		Path file = save.getSaveDirectory().resolve("breakpoints.json");
 		DebuggerControls.check(Files.exists(file), "The breakpoints should be stored in " + file);
 		for (String broken : new String[] {"", "{ broken", "{\"breakpoints\":[{\"dimension\":\"minecraft:overworld\"}]}"}) {
 			try {

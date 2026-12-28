@@ -80,6 +80,6 @@ final class BreakpointBox {
 
 	private static Component dimensionName(ResourceKey<Level> dimension) {
 		Identifier id = dimension.identifier();
-		return Component.translatableWithFallback("redstone-debugger.dimension." + id.toLanguageKey(), id.toString());
+		return Component.translatableWithFallback("breakpoints.dimension." + id.toLanguageKey(), id.toString());
 	}
 }

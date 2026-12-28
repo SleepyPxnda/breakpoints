@@ -61,13 +61,19 @@ final class BlockNumbers implements HudElement {
 		StoryStep current = steps.get(selected);
 		numbers.forEach((pos, shown) -> {
 			if (!pos.equals(current.first().pos())) {
-				draw(graphics, camera, level, pos, label(shown), Palette.ON_ACCENT, Palette.INK);
+				int color = colorOf(steps, shown, current.number());
+				draw(graphics, camera, level, pos, label(shown), color, color == Palette.ON_ACCENT ? Palette.INK : Palette.ON_ACCENT);
 			}
 		});
 		if (current.first().position().dimension() == level.dimension()) {
 			Component label = Component.literal(current.number() + " ").append(current.name());
-			draw(graphics, camera, level, current.first().pos(), label, this.settings.color().argb(), Palette.ON_ACCENT);
+			draw(graphics, camera, level, current.first().pos(), label, current.kind().argb(), Palette.ON_ACCENT);
 		}
+	}
+
+	private static int colorOf(List<StoryStep> steps, List<Integer> numbers, int current) {
+		int latest = numbers.stream().filter(number -> number <= current).mapToInt(Integer::intValue).max().orElse(0);
+		return latest == 0 ? Palette.ON_ACCENT : steps.get(latest - 1).kind().argb();
 	}
 
 	private static Component label(List<Integer> numbers) {

@@ -1,17 +1,18 @@
 {
 	"schemaVersion": 1,
-	"id": "redstone-debugger",
+	"id": "breakpoints",
 	"version": "${version}",
-	"name": "Redstone Debugger",
+	"name": "Breakpoints",
 	"description": "Debug redstone like code: breakpoints, pause, tick steps and signal inspection.",
 	"authors": ["SleepyPxnda"],
 	"license": "All-Rights-Reserved",
+	"icon": "assets/breakpoints/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": ["de.cloudypanda.redstonedebugger.RedstoneDebugger"],
 		"client": ["de.cloudypanda.redstonedebugger.client.RedstoneDebuggerClient"]
 	},
-	"mixins": ["redstone-debugger.mixins.json"],
+	"mixins": ["breakpoints.mixins.json"],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",

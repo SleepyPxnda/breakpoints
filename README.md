@@ -1,4 +1,6 @@
-# redstone-debugger
+<img src="src/client/resources/assets/breakpoints/icon.png" alt="" width="72">
+
+# Breakpoints
 
 A Minecraft mod that debugs redstone the way an IDE debugs code: set breakpoints, pause, step tick by tick and inspect every signal.
 
@@ -20,19 +22,30 @@ It only observes. Circuits and tick-perfect farms behave exactly as they do with
 | ← → | Go back and forth through the steps that led to the breakpoint |
 | H | Opens the history while the world is paused |
 
-Change the keys in the Minecraft controls. Color, position, shown details, frame, markers, numbers and history length are in the settings and are stored in `config/redstone-debugger.json`.
+Change the keys in the Minecraft controls. Color, position, shown details, frame, markers, numbers and history length are in the settings and are stored in `config/breakpoints.json`.
+
+The mod used to be called `redstone-debugger`. Settings, changed keys and breakpoints from that version are taken over.
 
 ### Breakpoints
 
 - When the block state at a breakpoint changes, the current tick finishes and the world pauses. This includes changes that are undone within the same tick and blocks moved by a piston.
 - If the block changes between two ticks, for example because you pull a lever, the world pauses before the next tick.
 - A breakpoint belongs to the position, not to the block. If the block is gone, aim at the small cube to remove the breakpoint.
-- Breakpoints only work while the debugger is active. They are stored in `redstone-debugger.json` in the world folder. The settings can remove all of them.
+- Breakpoints only work while the debugger is active. They are stored in `breakpoints.json` in the world folder. The settings can remove all of them.
 
 ### How it happened
 
 - When a breakpoint pauses the world, the panel tells the story from the first cause to the breakpoint: which block did what, why, and how many ticks after the start (`+2`). Neighboring blocks of the same kind that switch in the same tick, such as redstone wire, form one step.
-- The same steps are numbered and connected by arrows in the world. The arrow keys move through them. This only changes the display, the world is not rewound.
+- Every step has a color that shows why it happened, in the panel, in the world and in the history:
+
+  | Color | Meaning |
+  | --- | --- |
+  | Blue | Start: a player, a command or the game itself |
+  | Red | Signal: triggered by a neighboring block |
+  | Violet | Delay: happened a number of ticks after its cause |
+  | Teal | Movement: a piston moved something |
+
+- The same steps are numbered and connected by arrows in the world. Steps after the selected one are gray. The arrow keys move through them. This only changes the display, the world is not rewound.
 - After a single step the story ends at the last change of that tick. All other blocks that changed in the tick are outlined in gray.
 - A comparator that only changes its signal strength is part of the story, too. Other changes outside the block state, such as hopper contents, are not shown and do not trigger breakpoints. If they lead to a change, the block they came from is named as the cause.
 

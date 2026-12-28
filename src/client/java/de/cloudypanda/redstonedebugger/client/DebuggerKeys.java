@@ -30,6 +30,6 @@ public record DebuggerKeys(
 	}
 
 	private static KeyMapping register(String name, int key, KeyMapping.Category category) {
-		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.redstone-debugger." + name, key, category));
+		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.breakpoints." + name, key, category));
 	}
 }

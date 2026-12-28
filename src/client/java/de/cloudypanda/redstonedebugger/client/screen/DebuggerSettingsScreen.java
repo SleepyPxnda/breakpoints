@@ -296,7 +296,7 @@ public final class DebuggerSettingsScreen extends Screen {
 	}
 
 	private static Component translate(String key, Object... arguments) {
-		return Component.translatable("redstone-debugger.settings." + key, arguments);
+		return Component.translatable("breakpoints.settings." + key, arguments);
 	}
 
 	private record Group(Component title, List<OptionButton> options) {
