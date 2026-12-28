@@ -1,6 +1,6 @@
 # Breakpoints
 
-Fabric mod for Minecraft 26.3, singleplayer only. Debugs redstone like an IDE debugs code: breakpoints, pause, tick steps, signal inspection.
+Fabric mod for Minecraft 26.3, singleplayer only. Debugs redstone like an IDE debugs code: breakpoints, pause, tick steps, tracing changes to their cause.
 
 ## Hard rules
 
@@ -18,7 +18,7 @@ Requires Java 25.
 - `./gradlew runClient` — start Minecraft with the mod
 - `./gradlew runClientGameTest` — start Minecraft, run the client game tests, take screenshots (needs a display)
 
-CI only compiles and packages the mod. It never starts Minecraft, so run the game tests locally before opening a PR.
+CI only compiles and packages the mod. It never starts Minecraft, so run the game tests locally before opening a PR. A tag `v<version>` builds the jar and publishes it as a GitHub release.
 
 ## Structure
 

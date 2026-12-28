@@ -37,6 +37,10 @@ processResources {
 	}
 }
 
+jar {
+	from 'LICENSE'
+}
+
 tasks.withType(JavaCompile).configureEach {
 	options.release = 25
 	options.compilerArgs.addAll('-Xlint:all,-processing,-classfile', '-Werror')
