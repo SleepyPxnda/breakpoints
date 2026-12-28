@@ -5,7 +5,16 @@ import de.cloudypanda.redstonedebugger.RedstoneDebugger;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 
-public record DebuggerKeys(KeyMapping breakpoint, KeyMapping toggle, KeyMapping step, KeyMapping pause, KeyMapping settings) {
+public record DebuggerKeys(
+	KeyMapping breakpoint,
+	KeyMapping toggle,
+	KeyMapping step,
+	KeyMapping pause,
+	KeyMapping settings,
+	KeyMapping previous,
+	KeyMapping next,
+	KeyMapping history
+) {
 	public static DebuggerKeys register() {
 		KeyMapping.Category category = KeyMapping.Category.register(RedstoneDebugger.id("main"));
 		return new DebuggerKeys(
@@ -13,7 +22,10 @@ public record DebuggerKeys(KeyMapping breakpoint, KeyMapping toggle, KeyMapping 
 			register("toggle", InputConstants.KEY_F7, category),
 			register("step", InputConstants.KEY_F8, category),
 			register("pause", InputConstants.KEY_F9, category),
-			register("settings", InputConstants.KEY_F10, category)
+			register("settings", InputConstants.KEY_F10, category),
+			register("previous", InputConstants.KEY_LEFT, category),
+			register("next", InputConstants.KEY_RIGHT, category),
+			register("history", InputConstants.KEY_H, category)
 		);
 	}
 

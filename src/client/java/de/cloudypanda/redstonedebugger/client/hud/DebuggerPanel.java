@@ -5,11 +5,12 @@ import de.cloudypanda.redstonedebugger.client.DebuggerKeys;
 import de.cloudypanda.redstonedebugger.client.settings.DebuggerSettings;
 import de.cloudypanda.redstonedebugger.client.settings.PanelCorner;
 import de.cloudypanda.redstonedebugger.client.settings.Toggle;
+import de.cloudypanda.redstonedebugger.client.trace.Story;
+import de.cloudypanda.redstonedebugger.client.trace.Trace;
 import de.cloudypanda.redstonedebugger.client.ui.Canvas;
 import de.cloudypanda.redstonedebugger.client.ui.Palette;
 import de.cloudypanda.redstonedebugger.client.ui.Region;
 import de.cloudypanda.redstonedebugger.client.ui.TextStyle;
-import de.cloudypanda.redstonedebugger.debug.BlockChange;
 import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.TickDebugger;
 import java.text.NumberFormat;
@@ -43,10 +44,12 @@ public final class DebuggerPanel implements HudElement {
 
 	private final DebuggerSettings settings;
 	private final DebuggerKeys keys;
+	private final Trace trace;
 
-	public DebuggerPanel(DebuggerSettings settings, DebuggerKeys keys) {
+	public DebuggerPanel(DebuggerSettings settings, DebuggerKeys keys, Trace trace) {
 		this.settings = settings;
 		this.keys = keys;
+		this.trace = trace;
 	}
 
 	@Override
@@ -80,16 +83,15 @@ public final class DebuggerPanel implements HudElement {
 		int availableHeight = canvas.height() - 2 * MARGIN;
 		BreakpointBox breakpoints = new BreakpointBox(snapshot.triggered(), dimension, availableHeight - height - GAP);
 		height += withGap(breakpoints.height());
-		List<BlockChange> shownOrder = this.settings.shows(Toggle.CHANGE_ORDER) ? snapshot.changesIn(dimension).order() : List.of();
-		int orderSpace = availableHeight - height - 2 * GAP - 1;
-		ChangeOrderList order = new ChangeOrderList(shownOrder, snapshot.triggeredIn(dimension), orderSpace);
-		if (order.isCramped()) {
-			order = new ChangeOrderList(shownOrder, snapshot.triggeredIn(dimension), orderSpace + withGap(hintsHeight));
+		int storySpace = availableHeight - height - 2 * GAP - 1;
+		StoryList story = this.storyList(storySpace);
+		if (story.isCramped()) {
+			story = this.storyList(storySpace + withGap(hintsHeight));
 			height -= withGap(hintsHeight);
 			hints = List.of();
 		}
-		int orderHeight = order.height() == 0 ? 0 : 1 + GAP + order.height();
-		height += withGap(orderHeight);
+		int storyHeight = story.height() == 0 ? 0 : 1 + GAP + story.height();
+		height += withGap(storyHeight);
 
 		PanelCorner corner = this.settings.corner();
 		int left = corner.left() ? MARGIN : canvas.width() - MARGIN - WIDTH;
@@ -116,15 +118,20 @@ public final class DebuggerPanel implements HudElement {
 			drawWarning(canvas, warning, new Region(x, y + GAP, CONTENT_WIDTH, warningHeight));
 			y += withGap(warningHeight);
 		}
-		if (orderHeight > 0) {
+		if (storyHeight > 0) {
 			canvas.fill(new Region(x, y + GAP, CONTENT_WIDTH, 1), Palette.LINE);
-			order.draw(canvas, x, y + GAP + 1 + GAP, CONTENT_WIDTH, accent);
-			y += withGap(orderHeight);
+			story.draw(canvas, x, y + GAP + 1 + GAP, CONTENT_WIDTH, accent);
+			y += withGap(storyHeight);
 		}
 		if (!hints.isEmpty()) {
 			canvas.fill(new Region(x, y + GAP, CONTENT_WIDTH, 1), Palette.LINE);
 			drawHints(canvas, hints, x, y + GAP + 1 + GAP);
 		}
+	}
+
+	private StoryList storyList(int availableHeight) {
+		Story shown = this.settings.shows(Toggle.STORY) ? this.trace.story() : Story.NONE;
+		return new StoryList(shown, this.trace.selected(), availableHeight);
 	}
 
 	private static void drawBanner(Canvas canvas, boolean paused, int x, int y, int accent) {
@@ -209,6 +216,13 @@ public final class DebuggerPanel implements HudElement {
 		if (snapshot.paused()) {
 			addHint(hints, this.keys.step(), "hint.step");
 			addHint(hints, this.keys.pause(), "hint.resume");
+			if (!this.trace.history().isEmpty()) {
+				if (!this.keys.previous().isUnbound() && !this.keys.next().isUnbound()) {
+					Component both = Component.empty().append(keyName(this.keys.previous())).append(" ").append(keyName(this.keys.next()));
+					hints.add(new Hint(both, translate("hint.steps")));
+				}
+				addHint(hints, this.keys.history(), "hint.history");
+			}
 		} else {
 			addHint(hints, this.keys.pause(), "hint.pause");
 		}
@@ -219,8 +233,16 @@ public final class DebuggerPanel implements HudElement {
 
 	private static void addHint(List<Hint> hints, KeyMapping key, String label) {
 		if (!key.isUnbound()) {
-			hints.add(new Hint(key.getTranslatedKeyMessage(), translate(label)));
+			hints.add(new Hint(keyName(key), translate(label)));
 		}
+	}
+
+	private static Component keyName(KeyMapping key) {
+		return switch (key.saveString()) {
+			case "key.keyboard.left" -> Component.literal("←");
+			case "key.keyboard.right" -> Component.literal("→");
+			default -> key.getTranslatedKeyMessage();
+		};
 	}
 
 	private List<PlacedHint> placeHints(Canvas canvas, List<Hint> hints) {

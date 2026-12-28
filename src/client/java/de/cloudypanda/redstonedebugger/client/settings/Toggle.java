@@ -6,7 +6,7 @@ public enum Toggle {
 	TICK("tick"),
 	STEPS("steps"),
 	CHANGED_BLOCKS("changed_blocks"),
-	CHANGE_ORDER("change_order"),
+	STORY("story"),
 	KEYS("keys"),
 	FRAME("frame"),
 	MARKERS("markers"),

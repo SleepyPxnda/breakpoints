@@ -2,6 +2,7 @@ package de.cloudypanda.redstonedebugger.gametest;
 
 import de.cloudypanda.redstonedebugger.client.settings.AccentColor;
 import de.cloudypanda.redstonedebugger.client.settings.DebuggerSettings;
+import de.cloudypanda.redstonedebugger.client.settings.HistoryLength;
 import de.cloudypanda.redstonedebugger.client.settings.PanelCorner;
 import de.cloudypanda.redstonedebugger.client.settings.Toggle;
 import java.io.IOException;
@@ -22,10 +23,12 @@ public final class SettingsClientGameTest implements FabricClientGameTest {
 			DebuggerSettings changed = new DebuggerSettings(file);
 			changed.setColor(AccentColor.TEAL);
 			changed.setCorner(PanelCorner.BOTTOM_RIGHT);
+			changed.setHistoryLength(HistoryLength.LONG);
 			changed.setShown(Toggle.STEPS, false);
 			DebuggerSettings reloaded = new DebuggerSettings(file);
 			DebuggerControls.checkEquals(AccentColor.TEAL, reloaded.color(), "Stored color");
 			DebuggerControls.checkEquals(PanelCorner.BOTTOM_RIGHT, reloaded.corner(), "Stored corner");
+			DebuggerControls.checkEquals(HistoryLength.LONG, reloaded.historyLength(), "Stored history length");
 			DebuggerControls.check(!reloaded.shows(Toggle.STEPS) && reloaded.shows(Toggle.TICK), "Only the steps should be hidden");
 
 			for (String broken : new String[] {"", "{ broken", "[]", "{\"color\":\"RED\",\"hidden\":[\"UNKNOWN\"]}"}) {
@@ -40,6 +43,7 @@ public final class SettingsClientGameTest implements FabricClientGameTest {
 	private static void checkDefaults(DebuggerSettings settings) {
 		DebuggerControls.checkEquals(AccentColor.MAGENTA, settings.color(), "Default color");
 		DebuggerControls.checkEquals(PanelCorner.TOP_LEFT, settings.corner(), "Default corner");
+		DebuggerControls.checkEquals(HistoryLength.MEDIUM, settings.historyLength(), "Default history length");
 		for (Toggle toggle : Toggle.values()) {
 			DebuggerControls.check(settings.shows(toggle), toggle + " should be shown by default");
 		}

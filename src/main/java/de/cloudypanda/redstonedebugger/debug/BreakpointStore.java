@@ -37,10 +37,6 @@ final class BreakpointStore {
 		return this.all;
 	}
 
-	boolean isEmpty() {
-		return this.positions.isEmpty();
-	}
-
 	boolean contains(GlobalPos position) {
 		return this.positions.contains(position);
 	}

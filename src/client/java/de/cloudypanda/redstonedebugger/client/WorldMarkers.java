@@ -2,14 +2,21 @@ package de.cloudypanda.redstonedebugger.client;
 
 import de.cloudypanda.redstonedebugger.client.settings.DebuggerSettings;
 import de.cloudypanda.redstonedebugger.client.settings.Toggle;
+import de.cloudypanda.redstonedebugger.client.trace.Story;
+import de.cloudypanda.redstonedebugger.client.trace.StoryStep;
+import de.cloudypanda.redstonedebugger.client.trace.Trace;
 import de.cloudypanda.redstonedebugger.client.ui.Palette;
+import de.cloudypanda.redstonedebugger.debug.BlockChange;
 import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.TickDebugger;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.ArrowGizmo;
 import net.minecraft.gizmos.CuboidGizmo;
+import net.minecraft.gizmos.Gizmo;
 import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.LineGizmo;
 import net.minecraft.gizmos.SimpleGizmoCollector;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.AABB;
@@ -17,16 +24,21 @@ import net.minecraft.world.phys.Vec3;
 
 final class WorldMarkers {
 	private static final float OUTLINE_WIDTH = 3;
+	private static final float OTHER_OUTLINE_WIDTH = 1.5F;
+	private static final float PATH_WIDTH = 5;
+	private static final int STEPS_AROUND_SELECTED = 128;
 	private static final float BREAKPOINT_EDGE_WIDTH = 1.5F;
 	private static final float TINT = 0.45F;
 	private static final double TINT_REACH = 0.005;
 
 	private final DebuggerSettings settings;
+	private final Trace trace;
 	private final NearestChanges nearest = new NearestChanges();
 	private final SimpleGizmoCollector collector = new SimpleGizmoCollector();
 
-	WorldMarkers(DebuggerSettings settings) {
+	WorldMarkers(DebuggerSettings settings, Trace trace) {
 		this.settings = settings;
+		this.trace = trace;
 	}
 
 	void show(LevelRenderer renderer, ClientLevel level, Vec3 camera) {
@@ -40,19 +52,48 @@ final class WorldMarkers {
 		}
 		int accent = this.settings.color().argb();
 		if (this.settings.shows(Toggle.MARKERS)) {
-			GizmoStyle outline = GizmoStyle.stroke(accent, OUTLINE_WIDTH);
+			GizmoStyle outline = GizmoStyle.stroke(Palette.INK_MUTED, OTHER_OUTLINE_WIDTH);
 			for (BlockPos pos : this.nearest.of(snapshot.changesIn(level.dimension()), camera)) {
-				this.addOnTop(BlockBounds.outline(level, pos), outline);
+				this.addOnTop(new CuboidGizmo(BlockBounds.outline(level, pos), outline, false));
 			}
+			this.showStory(level, accent);
 		}
 		GizmoStyle tint = GizmoStyle.fill(ARGB.multiplyAlpha(accent, TINT));
 		snapshot.triggeredIn(level.dimension()).forEach(pos -> this.collector.add(new CuboidGizmo(new AABB(pos).inflate(TINT_REACH), tint, false)));
 		GizmoStyle breakpoint = GizmoStyle.strokeAndFill(Palette.ON_ACCENT, BREAKPOINT_EDGE_WIDTH, accent);
-		snapshot.breakpointsIn(level.dimension()).forEach(pos -> this.addOnTop(BlockBounds.breakpoint(pos), breakpoint));
+		snapshot.breakpointsIn(level.dimension()).forEach(pos -> this.addOnTop(new CuboidGizmo(BlockBounds.breakpoint(pos), breakpoint, false)));
 		renderer.addMainThreadGizmos(this.collector.drainGizmos());
 	}
 
-	private void addOnTop(AABB box, GizmoStyle style) {
-		this.collector.add(new CuboidGizmo(box, style, false)).setAlwaysOnTop();
+	private void showStory(ClientLevel level, int accent) {
+		Story story = this.trace.story();
+		int selected = this.trace.selected();
+		int from = Math.max(0, selected - STEPS_AROUND_SELECTED);
+		int to = Math.min(story.steps().size(), selected + STEPS_AROUND_SELECTED + 1);
+		BlockChange previous = null;
+		for (int index = from; index < to; index++) {
+			StoryStep step = story.steps().get(index);
+			int color = index <= selected ? accent : Palette.LINE_STRONG;
+			for (BlockChange change : step.changes()) {
+				if (change.position().dimension() != level.dimension()) {
+					continue;
+				}
+				AABB outline = BlockBounds.outline(level, change.pos());
+				this.addOnTop(new CuboidGizmo(outline, GizmoStyle.stroke(color, OUTLINE_WIDTH), false));
+				if (index == selected) {
+					this.collector.add(new CuboidGizmo(outline.inflate(TINT_REACH), GizmoStyle.fill(ARGB.multiplyAlpha(accent, TINT)), false));
+				}
+				if (previous != null && !previous.position().equals(change.position())) {
+					Vec3 start = BlockBounds.outline(level, previous.pos()).getCenter();
+					Vec3 end = outline.getCenter();
+					this.addOnTop(change == step.first() ? new ArrowGizmo(start, end, color, PATH_WIDTH) : new LineGizmo(start, end, color, PATH_WIDTH));
+				}
+				previous = change;
+			}
+		}
+	}
+
+	private void addOnTop(Gizmo gizmo) {
+		this.collector.add(gizmo).setAlwaysOnTop();
 	}
 }

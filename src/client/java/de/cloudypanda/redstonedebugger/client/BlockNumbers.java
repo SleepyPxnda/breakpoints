@@ -2,15 +2,16 @@ package de.cloudypanda.redstonedebugger.client;
 
 import de.cloudypanda.redstonedebugger.client.settings.DebuggerSettings;
 import de.cloudypanda.redstonedebugger.client.settings.Toggle;
+import de.cloudypanda.redstonedebugger.client.trace.StoryStep;
+import de.cloudypanda.redstonedebugger.client.trace.Trace;
 import de.cloudypanda.redstonedebugger.client.ui.Canvas;
 import de.cloudypanda.redstonedebugger.client.ui.Palette;
 import de.cloudypanda.redstonedebugger.client.ui.Region;
 import de.cloudypanda.redstonedebugger.client.ui.TextStyle;
-import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
-import de.cloudypanda.redstonedebugger.debug.TickChanges;
-import de.cloudypanda.redstonedebugger.debug.TickDebugger;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.Camera;
@@ -30,40 +31,46 @@ final class BlockNumbers implements HudElement {
 	private static final int DISTANCE = 4;
 	private static final int RADIUS = 4;
 	private static final int MOST_NUMBERS = 3;
+	private static final int STEPS_AROUND_SELECTED = 128;
 
 	private final DebuggerSettings settings;
-	private final NearestChanges nearest = new NearestChanges();
+	private final Trace trace;
 
-	BlockNumbers(DebuggerSettings settings) {
+	BlockNumbers(DebuggerSettings settings, Trace trace) {
 		this.settings = settings;
+		this.trace = trace;
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
-		TickDebugger debugger = TickDebugger.current();
 		ClientLevel level = Minecraft.getInstance().level;
-		if (debugger == null || level == null || !this.settings.shows(Toggle.NUMBERS)) {
+		List<StoryStep> steps = this.trace.story().steps();
+		if (level == null || steps.isEmpty() || !this.settings.shows(Toggle.NUMBERS)) {
 			return;
 		}
-		DebugSnapshot snapshot = debugger.snapshot();
-		TickChanges changes = snapshot.changesIn(level.dimension());
-		Set<BlockPos> triggered = snapshot.triggeredIn(level.dimension());
-		Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
-		List<BlockPos> farthestFirst = this.nearest.of(changes, camera.position()).reversed();
-		for (BlockPos pos : farthestFirst) {
-			if (!triggered.contains(pos)) {
-				draw(graphics, camera, level, pos, label(changes, pos), Palette.ON_ACCENT, Palette.INK);
+		int selected = this.trace.selected();
+		int from = Math.max(0, selected - STEPS_AROUND_SELECTED);
+		int to = Math.min(steps.size(), selected + STEPS_AROUND_SELECTED + 1);
+		Map<BlockPos, List<Integer>> numbers = new LinkedHashMap<>();
+		for (StoryStep step : steps.subList(from, to)) {
+			if (step.first().position().dimension() == level.dimension()) {
+				numbers.computeIfAbsent(step.first().pos(), pos -> new ArrayList<>()).add(step.number());
 			}
 		}
-		for (BlockPos pos : farthestFirst) {
-			if (triggered.contains(pos)) {
-				draw(graphics, camera, level, pos, label(changes, pos), this.settings.color().argb(), Palette.ON_ACCENT);
+		Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+		StoryStep current = steps.get(selected);
+		numbers.forEach((pos, shown) -> {
+			if (!pos.equals(current.first().pos())) {
+				draw(graphics, camera, level, pos, label(shown), Palette.ON_ACCENT, Palette.INK);
 			}
+		});
+		if (current.first().position().dimension() == level.dimension()) {
+			Component label = Component.literal(current.number() + " ").append(current.name());
+			draw(graphics, camera, level, current.first().pos(), label, this.settings.color().argb(), Palette.ON_ACCENT);
 		}
 	}
 
-	private static Component label(TickChanges changes, BlockPos pos) {
-		List<Integer> numbers = changes.numbers().getOrDefault(pos, List.of());
+	private static Component label(List<Integer> numbers) {
 		String shown = numbers.stream().limit(MOST_NUMBERS).map(String::valueOf).collect(Collectors.joining(", "));
 		return Component.literal(numbers.size() > MOST_NUMBERS ? shown + " …" : shown);
 	}
