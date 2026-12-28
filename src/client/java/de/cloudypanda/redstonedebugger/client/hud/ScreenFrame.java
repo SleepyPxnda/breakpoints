@@ -3,7 +3,9 @@ package de.cloudypanda.redstonedebugger.client.hud;
 import de.cloudypanda.redstonedebugger.client.settings.DebuggerSettings;
 import de.cloudypanda.redstonedebugger.client.settings.Toggle;
 import de.cloudypanda.redstonedebugger.client.ui.Canvas;
+import de.cloudypanda.redstonedebugger.client.ui.Palette;
 import de.cloudypanda.redstonedebugger.client.ui.Region;
+import de.cloudypanda.redstonedebugger.debug.DebugMode;
 import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.TickDebugger;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
@@ -30,7 +32,8 @@ public final class ScreenFrame implements HudElement {
 		if (snapshot.active()) {
 			Canvas canvas = new Canvas(graphics);
 			int thickness = snapshot.paused() ? PAUSED_THICKNESS : RUNNING_THICKNESS;
-			canvas.border(new Region(0, 0, canvas.width(), canvas.height()), thickness, this.settings.color().argb());
+			int color = snapshot.mode() == DebugMode.EDIT ? Palette.LINE_STRONG : this.settings.color().argb();
+			canvas.border(new Region(0, 0, canvas.width(), canvas.height()), thickness, color);
 			canvas.draw();
 		}
 	}

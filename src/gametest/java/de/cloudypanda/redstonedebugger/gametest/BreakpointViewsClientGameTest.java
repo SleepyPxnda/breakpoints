@@ -47,7 +47,7 @@ public final class BreakpointViewsClientGameTest implements FabricClientGameTest
 			context.getInput().lookAt(SOURCE.offset(2, 0, 0));
 			world.getConnection().waitForChunksRender();
 
-			controls.toggle();
+			controls.start();
 			Path without = context.takeScreenshot("breakpoints-none");
 			controls.toggleBreakpoints(Level.OVERWORLD, PISTON, LAMP, BARREL);
 			Path running = context.takeScreenshot("breakpoints-running");

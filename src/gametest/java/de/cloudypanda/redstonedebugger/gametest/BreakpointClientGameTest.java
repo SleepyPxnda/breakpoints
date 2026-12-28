@@ -80,7 +80,7 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 		context.getInput().lookAt(LAMP);
 		controls.breakpoint();
 		DebuggerControls.checkEquals(List.of(), controls.snapshot().breakpoints(), "Breakpoints while the debugger is off");
-		controls.toggle();
+		controls.start();
 		controls.breakpoint();
 		DebuggerControls.checkEquals(List.of(at(LAMP)), controls.snapshot().breakpoints(), "Breakpoints after pressing the key");
 		controls.breakpoint();
@@ -191,7 +191,7 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		DebuggerControls.check(!frozen(server), "Stopping should resume a world paused before the last sprint tick");
 
-		controls.toggle();
+		controls.start();
 		server.runOnServer(running -> {
 			running.overworld().setBlockAndUpdate(SWITCH, Blocks.REDSTONE_BLOCK.defaultBlockState());
 			running.tickRateManager().requestGameToSprint(1);
@@ -210,7 +210,7 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 		controls.toggleBreakpoints(Level.OVERWORLD, SWITCH);
 		controls.toggle();
 		server.runCommand("tick freeze");
-		controls.toggle();
+		controls.start();
 		server.runOnServer(running -> {
 			running.tickRateManager().setFrozen(false);
 			running.overworld().setBlockAndUpdate(SWITCH, Blocks.AIR.defaultBlockState());
@@ -219,7 +219,7 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 		DebuggerControls.checkEquals(List.of(at(SWITCH)), positionsOfTriggered(controls.snapshot()), "Breakpoint hit right after a freeze");
 		controls.toggle();
 		DebuggerControls.check(!frozen(server), "Stopping should resume a world that was unfrozen before the breakpoint");
-		controls.toggle();
+		controls.start();
 		controls.toggleBreakpoints(Level.OVERWORLD, SWITCH);
 	}
 

@@ -51,7 +51,7 @@ public final class DebugModeClientGameTest implements FabricClientGameTest {
 		controls.pauseOrResume();
 		controls.step();
 		DebuggerControls.check(!frozen(server), "Pausing should do nothing while the debugger is off");
-		controls.toggle();
+		controls.start();
 		DebuggerControls.check(controls.snapshot().active(), "The debugger should be active");
 		DebuggerControls.check(!frozen(server), "Starting should not pause the world");
 		long before = gameTime(server);
@@ -95,7 +95,7 @@ public final class DebugModeClientGameTest implements FabricClientGameTest {
 
 	private static void keepsAnEarlierFreeze(DebuggerControls controls, TestServerContext server) {
 		server.runCommand("tick freeze");
-		controls.toggle();
+		controls.start();
 		DebuggerControls.check(controls.snapshot().paused(), "An earlier freeze should be shown as paused");
 		controls.toggle();
 		DebuggerControls.check(frozen(server), "An earlier freeze should outlast the debugger");
@@ -104,7 +104,7 @@ public final class DebugModeClientGameTest implements FabricClientGameTest {
 
 	private static void resumingEndsAnEarlierFreeze(DebuggerControls controls, TestServerContext server) {
 		server.runCommand("tick freeze");
-		controls.toggle();
+		controls.start();
 		controls.pauseOrResume();
 		controls.pauseOrResume();
 		DebuggerControls.check(frozen(server), "The world should be paused again");
@@ -113,7 +113,7 @@ public final class DebugModeClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void stoppingInASprintResumes(DebuggerControls controls, TestServerContext server) {
-		controls.toggle();
+		controls.start();
 		controls.pauseOrResume();
 		server.runCommand("tick sprint " + LONG_SPRINT);
 		DebuggerControls.check(sprinting(server), "The sprint should run");
@@ -124,7 +124,7 @@ public final class DebugModeClientGameTest implements FabricClientGameTest {
 	private static void keepsAFreezeFromBeforeASprint(ClientGameTestContext context, DebuggerControls controls, TestServerContext server) {
 		server.runCommand("tick freeze");
 		server.runCommand("tick sprint " + LONG_SPRINT);
-		controls.toggle();
+		controls.start();
 		DebuggerControls.check(sprinting(server), "Starting should not end the sprint");
 		server.runCommand("tick sprint stop");
 		context.waitTicks(2);
@@ -135,7 +135,7 @@ public final class DebugModeClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void followsTheTickCommand(ClientGameTestContext context, DebuggerControls controls, TestServerContext server) {
-		controls.toggle();
+		controls.start();
 		server.runCommand("tick freeze");
 		context.waitTicks(2);
 		DebuggerControls.check(controls.snapshot().paused(), "The panel should follow /tick freeze");

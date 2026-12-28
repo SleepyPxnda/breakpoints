@@ -1,6 +1,7 @@
 package de.cloudypanda.redstonedebugger.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import de.cloudypanda.redstonedebugger.debug.DebugMode;
 import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.TickDebugger;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -36,6 +37,16 @@ final class DebuggerControls {
 		boolean active = this.snapshot().active();
 		this.press(InputConstants.KEY_F7);
 		this.context.waitFor(client -> this.snapshot().active() != active);
+	}
+
+	void evaluate() {
+		this.press(InputConstants.KEY_B);
+	}
+
+	void start() {
+		this.toggle();
+		this.evaluate();
+		this.context.waitFor(client -> this.snapshot().mode() == DebugMode.EVALUATE);
 	}
 
 	void step() {

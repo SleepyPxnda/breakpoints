@@ -11,6 +11,7 @@ import de.cloudypanda.redstonedebugger.client.ui.Canvas;
 import de.cloudypanda.redstonedebugger.client.ui.Palette;
 import de.cloudypanda.redstonedebugger.client.ui.Region;
 import de.cloudypanda.redstonedebugger.client.ui.TextStyle;
+import de.cloudypanda.redstonedebugger.debug.DebugMode;
 import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.TickDebugger;
 import java.text.NumberFormat;
@@ -105,7 +106,7 @@ public final class DebuggerPanel implements HudElement {
 		canvas.text(TextStyle.WORDMARK, Component.literal(RedstoneDebugger.MOD_ID), x + Canvas.MOD_ICON_SIZE + ICON_GAP, y, accent);
 		y += TextStyle.WORDMARK.lineHeight() + GAP;
 
-		drawBanner(canvas, snapshot.paused(), x, y, accent);
+		drawBanner(canvas, snapshot, x, y, accent);
 		y += BANNER_HEIGHT;
 
 		if (breakpoints.height() > 0) {
@@ -136,16 +137,26 @@ public final class DebuggerPanel implements HudElement {
 		return new StoryList(shown, this.trace.selected(), availableHeight);
 	}
 
-	private static void drawBanner(Canvas canvas, boolean paused, int x, int y, int accent) {
+	private static void drawBanner(Canvas canvas, DebugSnapshot snapshot, int x, int y, int accent) {
 		int textY = y + (BANNER_HEIGHT - TextStyle.HEADING.lineHeight()) / 2;
 		int iconY = y + (BANNER_HEIGHT - 14) / 2;
-		if (paused) {
+		if (snapshot.mode() == DebugMode.EDIT) {
+			canvas.roundedFill(new Region(x + 2, iconY + 2, 10, 10), 2, accent);
+			canvas.text(TextStyle.HEADING, translate("edit"), x + 22, textY, accent);
+			return;
+		}
+		Component mode = translate("evaluate");
+		int modeX = x + CONTENT_WIDTH - canvas.textWidth(TextStyle.SMALL, mode);
+		int modeY = y + (BANNER_HEIGHT - TextStyle.SMALL.lineHeight()) / 2;
+		if (snapshot.paused()) {
 			canvas.roundedFill(new Region(x, y, CONTENT_WIDTH, BANNER_HEIGHT), 8, accent);
 			canvas.pauseIcon(x + 12, iconY, Palette.ON_ACCENT);
 			canvas.text(TextStyle.HEADING, translate("paused"), x + 34, textY, Palette.ON_ACCENT);
+			canvas.text(TextStyle.SMALL, mode, modeX - 12, modeY, Palette.ON_ACCENT);
 		} else {
 			canvas.playIcon(x, iconY, accent);
 			canvas.text(TextStyle.HEADING, translate("running"), x + 22, textY, accent);
+			canvas.text(TextStyle.SMALL, mode, modeX, modeY, Palette.INK_MUTED);
 		}
 	}
 
@@ -225,11 +236,12 @@ public final class DebuggerPanel implements HudElement {
 				}
 				addHint(hints, this.keys.history(), "hint.history");
 			}
-		} else {
+		} else if (snapshot.mode() == DebugMode.EVALUATE) {
 			addHint(hints, this.keys.pause(), "hint.pause");
 		}
 		addHint(hints, this.keys.breakpoint(), "hint.breakpoint");
-		addHint(hints, this.keys.toggle(), "hint.stop");
+		addHint(hints, this.keys.evaluate(), snapshot.mode() == DebugMode.EDIT ? "hint.start" : "hint.stop");
+		addHint(hints, this.keys.toggle(), "hint.close");
 		return hints;
 	}
 

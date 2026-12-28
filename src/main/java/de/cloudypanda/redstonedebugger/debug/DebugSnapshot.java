@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
 public record DebugSnapshot(
-	boolean active,
+	DebugMode mode,
 	boolean paused,
 	long tick,
 	int steps,
@@ -21,7 +21,15 @@ public record DebugSnapshot(
 	History history
 ) {
 	static DebugSnapshot inactive(List<GlobalPos> breakpoints) {
-		return new DebugSnapshot(false, false, 0, 0, false, Map.of(), List.of(), breakpoints, History.EMPTY);
+		return new DebugSnapshot(DebugMode.OFF, false, 0, 0, false, Map.of(), List.of(), breakpoints, History.EMPTY);
+	}
+
+	static DebugSnapshot editing(long tick, List<GlobalPos> breakpoints) {
+		return new DebugSnapshot(DebugMode.EDIT, false, tick, 0, false, Map.of(), List.of(), breakpoints, History.EMPTY);
+	}
+
+	public boolean active() {
+		return this.mode != DebugMode.OFF;
 	}
 
 	public TickChanges changesIn(ResourceKey<Level> dimension) {

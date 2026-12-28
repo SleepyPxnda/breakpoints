@@ -65,7 +65,7 @@ public final class HistoryClientGameTest implements FabricClientGameTest {
 			server.runOnServer(running -> build(running.overworld()));
 			context.waitTicks(20);
 			world.getConnection().waitForChunksRender();
-			controls.toggle();
+			controls.start();
 			controls.toggleBreakpoints(Level.OVERWORLD, LAMP);
 
 			pullLever(context, server);
