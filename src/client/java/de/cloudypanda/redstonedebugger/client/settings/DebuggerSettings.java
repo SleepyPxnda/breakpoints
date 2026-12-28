@@ -3,6 +3,7 @@ package de.cloudypanda.redstonedebugger.client.settings;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import de.cloudypanda.redstonedebugger.FormerName;
 import de.cloudypanda.redstonedebugger.RedstoneDebugger;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -21,14 +22,18 @@ public final class DebuggerSettings {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
 	private final Path file;
-	private AccentColor color = AccentColor.MAGENTA;
+	private AccentColor color = AccentColor.RED;
 	private PanelCorner corner = PanelCorner.TOP_LEFT;
 	private HistoryLength historyLength = HistoryLength.MEDIUM;
 	private final Set<Toggle> hidden = EnumSet.noneOf(Toggle.class);
 
 	public DebuggerSettings(Path file) {
 		this.file = file;
+		boolean takenOver = FormerName.takeOver(file);
 		this.load();
+		if (takenOver && this.color == AccentColor.MAGENTA) {
+			this.setColor(AccentColor.RED);
+		}
 	}
 
 	public static Path defaultFile() {
@@ -76,7 +81,7 @@ public final class DebuggerSettings {
 	}
 
 	public void reset() {
-		this.color = AccentColor.MAGENTA;
+		this.color = AccentColor.RED;
 		this.corner = PanelCorner.TOP_LEFT;
 		this.historyLength = HistoryLength.MEDIUM;
 		this.hidden.clear();
@@ -92,7 +97,7 @@ public final class DebuggerSettings {
 			if (stored == null) {
 				return;
 			}
-			this.color = Objects.requireNonNullElse(stored.color(), AccentColor.MAGENTA);
+			this.color = Objects.requireNonNullElse(stored.color(), AccentColor.RED);
 			this.corner = Objects.requireNonNullElse(stored.corner(), PanelCorner.TOP_LEFT);
 			this.historyLength = Objects.requireNonNullElse(stored.historyLength(), HistoryLength.MEDIUM);
 			if (stored.hidden() != null) {

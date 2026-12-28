@@ -6,7 +6,7 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"redstone-debugger" {
+		"breakpoints" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
@@ -16,7 +16,7 @@ loom {
 fabricApi {
 	configureTests {
 		createSourceSet = true
-		modId = 'redstone-debugger-test'
+		modId = 'breakpoints-test'
 		enableGameTests = true
 		enableClientGameTests = true
 	}

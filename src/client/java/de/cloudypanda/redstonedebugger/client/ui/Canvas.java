@@ -1,6 +1,7 @@
 package de.cloudypanda.redstonedebugger.client.ui;
 
 import com.mojang.blaze3d.platform.Window;
+import de.cloudypanda.redstonedebugger.RedstoneDebugger;
 import de.cloudypanda.redstonedebugger.client.ui.ShapeState.Quad;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,13 +9,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3x2f;
 
 public final class Canvas {
+	public static final int MOD_ICON_SIZE = 24;
 	private static final int GUI_SCALE_PER_UNIT = 3;
 	private static final int LARGEST_UNIT = 3;
 
@@ -25,6 +29,7 @@ public final class Canvas {
 	private final int width;
 	private final int height;
 	private final List<Quad> quads = new ArrayList<>();
+	private final List<Icon> icons = new ArrayList<>();
 	private final List<Label> labels = new ArrayList<>();
 
 	public Canvas(GuiGraphicsExtractor graphics) {
@@ -147,6 +152,10 @@ public final class Canvas {
 		this.fill(new Region(x + 8, y + 1, 4, 12), color);
 	}
 
+	public void modIcon(int x, int y) {
+		this.icons.add(new Icon(x * this.unit, y * this.unit));
+	}
+
 	public void text(TextStyle style, Component text, int x, int y, int color) {
 		this.text(style, style.format(text, this.unit), x, y, color);
 	}
@@ -164,6 +173,11 @@ public final class Canvas {
 		}
 		this.graphics.pose().pushMatrix();
 		this.graphics.pose().scale(pixel);
+		int iconSize = MOD_ICON_SIZE * this.unit;
+		Identifier texture = RedstoneDebugger.id("textures/gui/icon_" + this.unit + "x.png");
+		this.icons.forEach(icon ->
+			this.graphics.blit(RenderPipelines.GUI_TEXTURED, texture, icon.x(), icon.y(), 0, 0, iconSize, iconSize, iconSize, iconSize)
+		);
 		this.labels.forEach(label -> this.graphics.text(this.font, label.text(), label.x(), label.y(), label.color(), false));
 		this.graphics.pose().popMatrix();
 	}
@@ -180,6 +194,9 @@ public final class Canvas {
 		if (right > left && bottom > top) {
 			this.quads.add(new Quad(left, top, right, bottom, color));
 		}
+	}
+
+	private record Icon(int x, int y) {
 	}
 
 	private record Label(FormattedCharSequence text, int x, int y, int color) {

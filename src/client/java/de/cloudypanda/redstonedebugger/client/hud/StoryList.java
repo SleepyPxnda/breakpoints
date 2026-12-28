@@ -1,5 +1,6 @@
 package de.cloudypanda.redstonedebugger.client.hud;
 
+import de.cloudypanda.redstonedebugger.client.trace.StepKind;
 import de.cloudypanda.redstonedebugger.client.trace.Story;
 import de.cloudypanda.redstonedebugger.client.trace.StoryStep;
 import de.cloudypanda.redstonedebugger.client.ui.Canvas;
@@ -47,7 +48,7 @@ final class StoryList {
 		return this.rows == 0 ? 0 : this.heightOf(this.rows, this.first);
 	}
 
-	void draw(Canvas canvas, int x, int top, int width, int accent) {
+	void draw(Canvas canvas, int x, int top, int width) {
 		int y = top;
 		canvas.text(TextStyle.SMALL_STRONG, DebuggerPanel.translate("story.title"), x, y, Palette.INK);
 		Component position = Component.literal(this.selected + 1 + " / " + this.story.steps().size());
@@ -58,7 +59,7 @@ final class StoryList {
 			y += LINE;
 		}
 		for (int index = this.first; index < this.first + this.rows; index++) {
-			this.drawRow(canvas, index, x, y, width, accent);
+			this.drawRow(canvas, index, x, y, width);
 			y += ROW_HEIGHT;
 		}
 		int later = this.story.steps().size() - this.first - this.rows;
@@ -67,7 +68,7 @@ final class StoryList {
 		}
 	}
 
-	private void drawRow(Canvas canvas, int index, int x, int top, int width, int accent) {
+	private void drawRow(Canvas canvas, int index, int x, int top, int width) {
 		StoryStep step = this.story.steps().get(index);
 		boolean highlighted = index == this.selected;
 		if (highlighted) {
@@ -77,8 +78,8 @@ final class StoryList {
 		Component number = Component.literal(String.valueOf(step.number()));
 		int numberTextWidth = canvas.textWidth(TextStyle.CODE, number);
 		int numberWidth = Math.max(NARROWEST_NUMBER, numberTextWidth + 2 * NUMBER_PADDING);
-		canvas.roundedFill(new Region(x, y, numberWidth, NUMBER_HEIGHT), 4, highlighted ? accent : Palette.LINE);
-		canvas.text(TextStyle.CODE, number, x + (numberWidth - numberTextWidth) / 2, y, highlighted ? Palette.ON_ACCENT : Palette.INK);
+		canvas.roundedFill(new Region(x, y, numberWidth, NUMBER_HEIGHT), 4, step.kind().argb());
+		canvas.text(TextStyle.CODE, number, x + (numberWidth - numberTextWidth) / 2, y, Palette.ON_ACCENT);
 
 		int right = x + width;
 		int textX = x + numberWidth + GAP;
@@ -91,7 +92,7 @@ final class StoryList {
 		y += NUMBER_HEIGHT;
 		Component time = Component.literal("+" + this.story.ticksUntil(step.first()));
 		int timeX = right - canvas.textWidth(TextStyle.CODE, time);
-		canvas.text(TextStyle.CODE, time, timeX, y - 1, Palette.INK_MUTED);
+		canvas.text(TextStyle.CODE, time, timeX, y - 1, step.kind() == StepKind.DELAY ? Palette.DELAY : Palette.INK_MUTED);
 		canvas.text(TextStyle.SMALL, canvas.fit(TextStyle.SMALL, step.reason(), timeX - GAP - textX), textX, y, Palette.INK_MUTED);
 	}
 

@@ -7,6 +7,7 @@ import de.cloudypanda.redstonedebugger.client.DebuggerKeys;
 import de.cloudypanda.redstonedebugger.client.hud.DebuggerPanel;
 import de.cloudypanda.redstonedebugger.client.settings.DebuggerSettings;
 import de.cloudypanda.redstonedebugger.client.trace.ChangeText;
+import de.cloudypanda.redstonedebugger.client.trace.StepKind;
 import de.cloudypanda.redstonedebugger.client.trace.StoryText;
 import de.cloudypanda.redstonedebugger.client.trace.Trace;
 import de.cloudypanda.redstonedebugger.client.ui.Canvas;
@@ -17,9 +18,11 @@ import de.cloudypanda.redstonedebugger.debug.BlockChange;
 import de.cloudypanda.redstonedebugger.debug.Cause;
 import de.cloudypanda.redstonedebugger.debug.History;
 import java.text.NumberFormat;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
@@ -43,6 +46,9 @@ public final class HistoryScreen extends Screen {
 	private static final int WIDEST_BAR = 12;
 	private static final int ROW_HEIGHT = 24;
 	private static final int ROW_PADDING = 8;
+	private static final int LEGEND_GAP = 6;
+	private static final int SWATCH = 12;
+	private static final int SWATCH_GAP = 6;
 	private static final int SCROLLED_ROWS = 3;
 	private static final int SCROLLBAR_WIDTH = 4;
 	private static final float SELECTED_TINT = 0.18F;
@@ -132,6 +138,7 @@ public final class HistoryScreen extends Screen {
 		Component summary = translate("summary", number(this.changesPerTick.size()), number(this.history.changes().size()));
 		canvas.text(TextStyle.SMALL, summary, right - canvas.textWidth(TextStyle.SMALL, summary), this.dialog.y() + PADDING + 8, Palette.INK_MUTED);
 		this.drawTimeline(canvas);
+		this.drawLegend(canvas);
 		this.drawHeader(canvas);
 		this.drawRows(canvas);
 		canvas.fill(new Region(left, this.buttonsY() - GAP, right - left, 1), Palette.LINE);
@@ -202,22 +209,44 @@ public final class HistoryScreen extends Screen {
 		if (this.changesPerTick.isEmpty()) {
 			return;
 		}
-		Set<Long> storyTicks = new HashSet<>();
-		this.trace.story().changes().forEach(change -> storyTicks.add(change.tick()));
+		Map<Long, EnumSet<StepKind>> storyTicks = new TreeMap<>();
+		this.trace.story().changes().forEach(change ->
+			storyTicks.computeIfAbsent(change.tick(), tick -> EnumSet.noneOf(StepKind.class)).add(StepKind.of(change))
+		);
 		int most = this.changesPerTick.values().stream().mapToInt(Integer::intValue).max().orElse(1);
-		int accent = this.settings.color().argb();
 		int bar = Mth.clamp((int) (region.width() / this.tickSpan()) - 1, 1, WIDEST_BAR);
 		this.changesPerTick.forEach((tick, count) -> {
-			if (!storyTicks.contains(tick)) {
+			if (!storyTicks.containsKey(tick)) {
 				canvas.fill(this.bar(region, tick, count, most, bar), Palette.LINE_STRONG);
 			}
 		});
-		storyTicks.retainAll(this.changesPerTick.keySet());
-		storyTicks.forEach(tick -> canvas.fill(this.bar(region, tick, this.changesPerTick.get(tick), most, bar), accent));
+		storyTicks.keySet().retainAll(this.changesPerTick.keySet());
+		storyTicks.forEach((tick, kinds) -> drawKinds(canvas, this.bar(region, tick, this.changesPerTick.get(tick), most, bar), kinds));
 		this.history.find(this.current).ifPresent(change -> {
 			Region marked = this.bar(region, change.tick(), 1, 1, bar);
 			canvas.fill(new Region(marked.x() - 1, region.bottom() - 2, marked.width() + 2, 2), Palette.INK);
 		});
+	}
+
+	private static void drawKinds(Canvas canvas, Region bar, Set<StepKind> kinds) {
+		int index = 0;
+		for (StepKind kind : kinds) {
+			int bottom = bar.bottom() - bar.height() * index / kinds.size();
+			index++;
+			int top = bar.bottom() - bar.height() * index / kinds.size();
+			canvas.fill(new Region(bar.x(), top, bar.width(), bottom - top), kind.argb());
+		}
+	}
+
+	private void drawLegend(Canvas canvas) {
+		int x = this.timeline().x();
+		int y = this.timeline().bottom() + LEGEND_GAP;
+		for (StepKind kind : StepKind.values()) {
+			canvas.roundedFill(new Region(x, y + (TextStyle.SMALL.lineHeight() - SWATCH) / 2, SWATCH, SWATCH), 3, kind.argb());
+			x += SWATCH + SWATCH_GAP;
+			canvas.text(TextStyle.SMALL, kind.label(), x, y, Palette.INK_MUTED);
+			x += canvas.textWidth(TextStyle.SMALL, kind.label()) + PADDING;
+		}
 	}
 
 	private Region bar(Region region, long tick, int count, int most, int width) {
@@ -242,11 +271,12 @@ public final class HistoryScreen extends Screen {
 		for (int index = this.firstRow; index < last; index++) {
 			BlockChange change = this.rows.get(index);
 			int y = list.y() + (index - this.firstRow) * ROW_HEIGHT;
-			if (change.id() == this.current) {
-				canvas.roundedFill(new Region(list.x(), y, list.width(), ROW_HEIGHT), 4, ARGB.multiplyAlpha(accent, SELECTED_TINT));
-			}
 			boolean partOfStory = this.storyChanges.contains(change.id());
-			int ink = partOfStory ? accent : Palette.INK;
+			int ink = partOfStory ? StepKind.of(change).argb() : Palette.INK;
+			if (change.id() == this.current) {
+				int tint = partOfStory ? ink : accent;
+				canvas.roundedFill(new Region(list.x(), y, list.width(), ROW_HEIGHT), 4, ARGB.multiplyAlpha(tint, SELECTED_TINT));
+			}
 			boolean newTick = index == this.firstRow || !isSameMoment(this.rows.get(index - 1), change);
 			if (newTick) {
 				if (index > this.firstRow) {
@@ -383,7 +413,7 @@ public final class HistoryScreen extends Screen {
 	}
 
 	private Region list() {
-		int y = this.timeline().bottom() + GAP + TextStyle.SMALL.lineHeight() + 4;
+		int y = this.timeline().bottom() + LEGEND_GAP + TextStyle.SMALL.lineHeight() + GAP + TextStyle.SMALL.lineHeight() + 4;
 		int width = this.dialog.width() - 2 * PADDING - SCROLLBAR_WIDTH - 4;
 		return new Region(this.dialog.x() + PADDING, y, width, this.buttonsY() - GAP - 4 - y);
 	}
@@ -409,6 +439,6 @@ public final class HistoryScreen extends Screen {
 	}
 
 	private static Component translate(String key, Object... arguments) {
-		return Component.translatable("redstone-debugger.history." + key, arguments);
+		return Component.translatable("breakpoints.history." + key, arguments);
 	}
 }

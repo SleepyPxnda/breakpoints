@@ -77,6 +77,6 @@ final class OptionButton extends PlacedButton {
 	@Override
 	public void updateWidgetNarration(NarrationElementOutput output) {
 		String state = this.selected.getAsBoolean() ? "selected" : "not_selected";
-		output.add(NarratedElementType.TITLE, Component.translatable("redstone-debugger.narration." + state, this.getMessage()));
+		output.add(NarratedElementType.TITLE, Component.translatable("breakpoints.narration." + state, this.getMessage()));
 	}
 }

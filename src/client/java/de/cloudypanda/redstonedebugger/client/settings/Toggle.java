@@ -19,6 +19,6 @@ public enum Toggle {
 	}
 
 	public Component label() {
-		return Component.translatable("redstone-debugger.settings.toggle." + this.key);
+		return Component.translatable("breakpoints.settings.toggle." + this.key);
 	}
 }

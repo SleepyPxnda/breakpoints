@@ -55,6 +55,6 @@ public final class ChangeText {
 	}
 
 	private static MutableComponent onOrOff(boolean on) {
-		return Component.translatable("redstone-debugger.story." + (on ? "on" : "off"));
+		return Component.translatable("breakpoints.story." + (on ? "on" : "off"));
 	}
 }

@@ -3,6 +3,7 @@ package de.cloudypanda.redstonedebugger.client.settings;
 import net.minecraft.network.chat.Component;
 
 public enum AccentColor {
+	RED("red", 0xFFFF5A47),
 	MAGENTA("magenta", 0xFFEA80D2),
 	TEAL("teal", 0xFF45C2BD),
 	AMBER("amber", 0xFFE8A042),
@@ -22,6 +23,6 @@ public enum AccentColor {
 	}
 
 	public Component label() {
-		return Component.translatable("redstone-debugger.settings.color." + this.key);
+		return Component.translatable("breakpoints.settings.color." + this.key);
 	}
 }

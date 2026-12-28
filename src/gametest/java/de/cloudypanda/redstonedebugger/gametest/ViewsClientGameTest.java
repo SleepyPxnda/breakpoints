@@ -2,8 +2,9 @@ package de.cloudypanda.redstonedebugger.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.cloudypanda.redstonedebugger.client.screen.DebuggerSettingsScreen;
-import de.cloudypanda.redstonedebugger.client.settings.AccentColor;
+import de.cloudypanda.redstonedebugger.client.trace.StepKind;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -52,13 +53,13 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 			controls.openSettings();
 			context.waitForScreen(DebuggerSettingsScreen.class);
 			context.takeScreenshot("debug-mode-settings");
-			context.clickScreenButton("redstone-debugger.settings.color.teal");
-			context.clickScreenButton("redstone-debugger.settings.position.bottom_right");
-			context.clickScreenButton("redstone-debugger.settings.toggle.steps");
+			context.clickScreenButton("breakpoints.settings.color.teal");
+			context.clickScreenButton("breakpoints.settings.position.bottom_right");
+			context.clickScreenButton("breakpoints.settings.toggle.steps");
 			context.waitTicks(2);
 			context.takeScreenshot("debug-mode-settings-changed");
 			context.getInput().pressKey(InputConstants.KEY_TAB);
-			context.clickScreenButton("redstone-debugger.settings.reset");
+			context.clickScreenButton("breakpoints.settings.reset");
 			context.getInput().resizeWindow(854, 480);
 			context.waitTicks(3);
 			context.takeScreenshot("debug-mode-settings-small-window");
@@ -74,7 +75,7 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 			context.getInput().resizeWindow(2560, 1440);
 			controls.openSettings();
 			context.takeScreenshot("debug-mode-large-window");
-			context.clickScreenButton("redstone-debugger.settings.done");
+			context.clickScreenButton("breakpoints.settings.done");
 			context.getInput().resizeWindow(1280, 720);
 			controls.toggle();
 		}
@@ -85,7 +86,9 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 	}
 
 	private static int markerPixels(Path screenshot) {
-		return Screenshots.countPixels(screenshot, AccentColor.MAGENTA.argb(), 1 / 4.0, 1 / 3.0, 7 / 8.0, 3 / 4.0);
+		return Stream.of(StepKind.values())
+			.mapToInt(kind -> Screenshots.countSimilar(screenshot, kind.argb(), 1 / 4.0, 1 / 3.0, 7 / 8.0, 3 / 4.0))
+			.sum();
 	}
 
 	private void showCircuit(ClientGameTestContext context, TestSingleplayerContext world) {

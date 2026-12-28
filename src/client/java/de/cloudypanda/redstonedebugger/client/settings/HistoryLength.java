@@ -18,6 +18,6 @@ public enum HistoryLength {
 	}
 
 	public Component label() {
-		return Component.translatable("redstone-debugger.settings.history.ticks", this.ticks);
+		return Component.translatable("breakpoints.settings.history.ticks", this.ticks);
 	}
 }

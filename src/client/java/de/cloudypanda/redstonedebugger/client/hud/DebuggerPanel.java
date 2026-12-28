@@ -36,6 +36,7 @@ public final class DebuggerPanel implements HudElement {
 	private static final int CONTENT_WIDTH = WIDTH - 2 * PADDING;
 	private static final int BANNER_HEIGHT = 40;
 	private static final int ROW_GAP = 6;
+	private static final int ICON_GAP = 8;
 	private static final int KEY_PADDING = 6;
 	private static final int KEY_HEIGHT = 22;
 	private static final int KEY_LINE_GAP = 8;
@@ -100,7 +101,8 @@ public final class DebuggerPanel implements HudElement {
 		int y = top + PADDING;
 		canvas.outlinedFill(new Region(left, top, WIDTH, height), 12, Palette.SURFACE_RAISED, Palette.LINE);
 
-		canvas.text(TextStyle.WORDMARK, Component.literal(RedstoneDebugger.MOD_ID), x, y, accent);
+		canvas.modIcon(x, y + (TextStyle.WORDMARK.lineHeight() - Canvas.MOD_ICON_SIZE) / 2);
+		canvas.text(TextStyle.WORDMARK, Component.literal(RedstoneDebugger.MOD_ID), x + Canvas.MOD_ICON_SIZE + ICON_GAP, y, accent);
 		y += TextStyle.WORDMARK.lineHeight() + GAP;
 
 		drawBanner(canvas, snapshot.paused(), x, y, accent);
@@ -120,7 +122,7 @@ public final class DebuggerPanel implements HudElement {
 		}
 		if (storyHeight > 0) {
 			canvas.fill(new Region(x, y + GAP, CONTENT_WIDTH, 1), Palette.LINE);
-			story.draw(canvas, x, y + GAP + 1 + GAP, CONTENT_WIDTH, accent);
+			story.draw(canvas, x, y + GAP + 1 + GAP, CONTENT_WIDTH);
 			y += withGap(storyHeight);
 		}
 		if (!hints.isEmpty()) {
@@ -271,7 +273,7 @@ public final class DebuggerPanel implements HudElement {
 	}
 
 	static MutableComponent translate(String key, Object... arguments) {
-		return Component.translatable("redstone-debugger.panel." + key, arguments);
+		return Component.translatable("breakpoints.panel." + key, arguments);
 	}
 
 	private record Row(Component label, Component value) {

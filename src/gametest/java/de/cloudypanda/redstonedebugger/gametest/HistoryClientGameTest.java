@@ -2,8 +2,8 @@ package de.cloudypanda.redstonedebugger.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.cloudypanda.redstonedebugger.client.screen.HistoryScreen;
-import de.cloudypanda.redstonedebugger.client.settings.AccentColor;
 import de.cloudypanda.redstonedebugger.client.settings.HistoryLength;
+import de.cloudypanda.redstonedebugger.client.trace.StepKind;
 import de.cloudypanda.redstonedebugger.client.trace.Story;
 import de.cloudypanda.redstonedebugger.client.trace.StoryStep;
 import de.cloudypanda.redstonedebugger.debug.Actor;
@@ -13,6 +13,7 @@ import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.History;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -53,6 +54,7 @@ public final class HistoryClientGameTest implements FabricClientGameTest {
 	private static final int PLATE_CHECK_TICKS = 20;
 	private static final int TICKS_UNTIL_LAMP = 4;
 	private static final int FEWEST_PATH_PIXELS = 500;
+	private static final int FEWEST_KIND_PIXELS = 100;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -118,6 +120,19 @@ public final class HistoryClientGameTest implements FabricClientGameTest {
 			story.steps().stream().map(StoryStep::changes).map(List::size).toList(),
 			"Changes per step of the story"
 		);
+		DebuggerControls.checkEquals(
+			List.of(
+				StepKind.START,
+				StepKind.SIGNAL,
+				StepKind.DELAY,
+				StepKind.SIGNAL,
+				StepKind.MOVEMENT,
+				StepKind.DELAY,
+				StepKind.SIGNAL
+			),
+			story.steps().stream().map(StoryStep::kind).toList(),
+			"Kinds of the steps"
+		);
 	}
 
 	private static void showsTheStory(ClientGameTestContext context, DebuggerControls controls) {
@@ -126,6 +141,9 @@ public final class HistoryClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		Path hit = context.takeScreenshot("history-story");
 		DebuggerControls.check(pathPixels(hit) > FEWEST_PATH_PIXELS, "The way to the breakpoint should be drawn");
+		for (StepKind kind : StepKind.values()) {
+			DebuggerControls.check(pixels(hit, kind) > FEWEST_KIND_PIXELS, kind + " should have its own color in the world");
+		}
 		controls.previousStep();
 		controls.previousStep();
 		controls.previousStep();
@@ -143,7 +161,7 @@ public final class HistoryClientGameTest implements FabricClientGameTest {
 		controls.history();
 		context.waitForScreen(HistoryScreen.class);
 		context.takeScreenshot("history-screen-chain");
-		context.clickScreenButton("redstone-debugger.history.only_story");
+		context.clickScreenButton("breakpoints.history.only_story");
 		context.waitTicks(3);
 		context.takeScreenshot("history-screen-all");
 		context.getInput().pressKey(InputConstants.KEY_END);
@@ -244,7 +262,11 @@ public final class HistoryClientGameTest implements FabricClientGameTest {
 	}
 
 	private static int pathPixels(Path screenshot) {
-		return Screenshots.countSimilar(screenshot, AccentColor.MAGENTA.argb(), 0.27, 0.2, 0.98, 0.85);
+		return Stream.of(StepKind.values()).mapToInt(kind -> pixels(screenshot, kind)).sum();
+	}
+
+	private static int pixels(Path screenshot, StepKind kind) {
+		return Screenshots.countSimilar(screenshot, kind.argb(), 0.27, 0.2, 0.98, 0.85);
 	}
 
 	private static void build(ServerLevel level) {

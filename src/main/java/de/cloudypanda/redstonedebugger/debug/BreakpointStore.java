@@ -7,6 +7,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+import de.cloudypanda.redstonedebugger.FormerName;
 import de.cloudypanda.redstonedebugger.RedstoneDebugger;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -30,6 +31,7 @@ final class BreakpointStore {
 
 	BreakpointStore(Path file) {
 		this.file = file;
+		FormerName.takeOver(file);
 		this.load();
 	}
 
