@@ -14,7 +14,8 @@
 			"de.cloudypanda.redstonedebugger.gametest.DebugModeClientGameTest",
 			"de.cloudypanda.redstonedebugger.gametest.ViewsClientGameTest",
 			"de.cloudypanda.redstonedebugger.gametest.BreakpointClientGameTest",
-			"de.cloudypanda.redstonedebugger.gametest.BreakpointViewsClientGameTest"
+			"de.cloudypanda.redstonedebugger.gametest.BreakpointViewsClientGameTest",
+			"de.cloudypanda.redstonedebugger.gametest.HistoryClientGameTest"
 		]
 	}
 }

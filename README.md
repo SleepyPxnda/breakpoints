@@ -4,11 +4,11 @@ A Minecraft mod that debugs redstone the way an IDE debugs code: set breakpoints
 
 It only observes. Circuits and tick-perfect farms behave exactly as they do without the mod.
 
-**Status:** you can set breakpoints, pause the world, run it tick by tick and see which blocks changed in which order. Signal inspection is not built yet.
+**Status:** you can set breakpoints, pause the world, run it tick by tick and trace back, step by step, what led to a breakpoint. Signal inspection is not built yet.
 
 ## Usage
 
-![A breakpoint paused the world, the panel lists the changes of the tick in order and the blocks carry the same numbers](docs/screenshots/breakpoint.png)
+![A breakpoint paused the world, the panel tells how it happened and the same steps are numbered and connected in the world](docs/screenshots/breakpoint.png)
 
 | Key | What it does |
 | --- | --- |
@@ -17,8 +17,10 @@ It only observes. Circuits and tick-perfect farms behave exactly as they do with
 | F8 | Runs one tick while the world is paused |
 | F9 | Pauses and resumes the world |
 | F10 | Opens the settings |
+| ← → | Go back and forth through the steps that led to the breakpoint |
+| H | Opens the history while the world is paused |
 
-Change the keys in the Minecraft controls. Color, position, shown details, frame, markers and numbers are in the settings and are stored in `config/redstone-debugger.json`.
+Change the keys in the Minecraft controls. Color, position, shown details, frame, markers, numbers and history length are in the settings and are stored in `config/redstone-debugger.json`.
 
 ### Breakpoints
 
@@ -27,11 +29,20 @@ Change the keys in the Minecraft controls. Color, position, shown details, frame
 - A breakpoint belongs to the position, not to the block. If the block is gone, aim at the small cube to remove the breakpoint.
 - Breakpoints only work while the debugger is active. They are stored in `redstone-debugger.json` in the world folder. The settings can remove all of them.
 
-### Changed blocks
+### How it happened
 
-- After a breakpoint or a step, every block that changed in the tick is outlined, even if it changed back. The panel lists the changes in the order in which Minecraft made them, and the numbers in the list are shown on the blocks. In small windows the list takes the place of the key hints.
-- Changes outside the block state, such as hopper contents, are not shown and do not trigger breakpoints.
-- Only the 512 nearest blocks are outlined and numbered, the panel counts all of them. Counts and numbers are per dimension.
+- When a breakpoint pauses the world, the panel tells the story from the first cause to the breakpoint: which block did what, why, and how many ticks after the start (`+2`). Neighboring blocks of the same kind that switch in the same tick, such as redstone wire, form one step.
+- The same steps are numbered and connected by arrows in the world. The arrow keys move through them. This only changes the display, the world is not rewound.
+- After a single step the story ends at the last change of that tick. All other blocks that changed in the tick are outlined in gray.
+- A comparator that only changes its signal strength is part of the story, too. Other changes outside the block state, such as hopper contents, are not shown and do not trigger breakpoints. If they lead to a change, the block they came from is named as the cause.
+
+### History
+
+![The history lists all recorded changes with their cause below a timeline](docs/screenshots/history.png)
+
+- While the debugger is active, it records every change of a block state together with its cause, including changes between ticks and during a pause.
+- The history shows the chain to the breakpoint or everything that was recorded. Select any change to trace that one back instead.
+- The settings define how long changes are kept: 100, 200 or 1000 ticks, and at most 50,000 changes. If a cause is older, the story says so.
 
 ### Pausing
 

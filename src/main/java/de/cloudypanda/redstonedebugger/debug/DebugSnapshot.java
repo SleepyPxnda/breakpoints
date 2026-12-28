@@ -17,10 +17,11 @@ public record DebugSnapshot(
 	boolean intervened,
 	Map<ResourceKey<Level>, TickChanges> changes,
 	List<TriggeredBreakpoint> triggered,
-	List<GlobalPos> breakpoints
+	List<GlobalPos> breakpoints,
+	History history
 ) {
 	static DebugSnapshot inactive(List<GlobalPos> breakpoints) {
-		return new DebugSnapshot(false, false, 0, 0, false, Map.of(), List.of(), breakpoints);
+		return new DebugSnapshot(false, false, 0, 0, false, Map.of(), List.of(), breakpoints, History.EMPTY);
 	}
 
 	public TickChanges changesIn(ResourceKey<Level> dimension) {

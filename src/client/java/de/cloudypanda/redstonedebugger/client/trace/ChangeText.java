@@ -1,4 +1,4 @@
-package de.cloudypanda.redstonedebugger.client.hud;
+package de.cloudypanda.redstonedebugger.client.trace;
 
 import de.cloudypanda.redstonedebugger.debug.BlockChange;
 import java.util.List;
@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 
-final class ChangeText {
+public final class ChangeText {
 	private static final String ARROW = " → ";
 	private static final List<BooleanProperty> SIGNALS = List.of(
 		BlockStateProperties.POWERED,
@@ -22,9 +22,12 @@ final class ChangeText {
 	private ChangeText() {
 	}
 
-	static Component describe(BlockChange change) {
+	public static Component describe(BlockChange change) {
 		BlockState before = change.before();
 		BlockState after = change.after();
+		if (change.onlyOutput()) {
+			return StoryText.translate("action.output");
+		}
 		if (!before.is(after.getBlock())) {
 			return Component.literal("→ ").append(after.getBlock().getName());
 		}
@@ -43,7 +46,7 @@ final class ChangeText {
 			.orElseGet(Component::empty);
 	}
 
-	private static boolean differs(BlockState before, BlockState after, Property<?> property) {
+	static boolean differs(BlockState before, BlockState after, Property<?> property) {
 		return after.hasProperty(property) && !before.getValue(property).equals(after.getValue(property));
 	}
 
@@ -52,6 +55,6 @@ final class ChangeText {
 	}
 
 	private static MutableComponent onOrOff(boolean on) {
-		return DebuggerPanel.translate(on ? "on" : "off");
+		return Component.translatable("redstone-debugger.story." + (on ? "on" : "off"));
 	}
 }

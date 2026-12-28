@@ -8,7 +8,6 @@ import java.util.Map;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 
 final class ChangeRecorder {
 	private final Map<ResourceKey<Level>, List<BlockChange>> changes = new HashMap<>();
@@ -19,14 +18,15 @@ final class ChangeRecorder {
 		this.triggered.clear();
 	}
 
-	void record(GlobalPos position, BlockState before, BlockState after) {
-		this.changes
-			.computeIfAbsent(position.dimension(), dimension -> new ArrayList<>())
-			.add(new BlockChange(position.pos(), before, after));
+	void record(BlockChange change) {
+		this.changes.computeIfAbsent(change.position().dimension(), dimension -> new ArrayList<>()).add(change);
 	}
 
-	void trigger(GlobalPos position, BlockState before, BlockState after) {
-		this.triggered.putIfAbsent(position, new TriggeredBreakpoint(position, before.isAir() ? after : before));
+	void trigger(BlockChange change) {
+		this.triggered.putIfAbsent(
+			change.position(),
+			new TriggeredBreakpoint(change.position(), change.before().isAir() ? change.after() : change.before(), change.id())
+		);
 	}
 
 	boolean hasTriggered() {

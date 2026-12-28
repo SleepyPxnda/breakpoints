@@ -1,10 +1,12 @@
 package de.cloudypanda.redstonedebugger.client.screen;
 
 import com.mojang.blaze3d.platform.Window;
+import de.cloudypanda.redstonedebugger.client.ClosingKey;
 import de.cloudypanda.redstonedebugger.client.DebuggerKeys;
 import de.cloudypanda.redstonedebugger.client.hud.DebuggerPanel;
 import de.cloudypanda.redstonedebugger.client.settings.AccentColor;
 import de.cloudypanda.redstonedebugger.client.settings.DebuggerSettings;
+import de.cloudypanda.redstonedebugger.client.settings.HistoryLength;
 import de.cloudypanda.redstonedebugger.client.settings.PanelCorner;
 import de.cloudypanda.redstonedebugger.client.settings.Toggle;
 import de.cloudypanda.redstonedebugger.client.ui.Canvas;
@@ -33,9 +35,10 @@ public final class DebuggerSettingsScreen extends Screen {
 	private static final int SCROLL_STEP = 24;
 
 	private final DebuggerSettings settings;
-	private final DebuggerKeys keys;
+	private final ClosingKey closingKey;
 	private final List<Group> columns;
 	private final Group inGame;
+	private final Group history;
 	private final ActionButton removeBreakpoints;
 	private final ActionButton changeKeys;
 	private final ActionButton reset;
@@ -43,20 +46,18 @@ public final class DebuggerSettingsScreen extends Screen {
 	private Region dialog = new Region(0, 0, 0, 0);
 	private int spacing;
 	private int scroll;
-	private boolean openingKeyReleased;
-	private boolean closingKeyPressed;
 
 	public DebuggerSettingsScreen(DebuggerSettings settings, DebuggerKeys keys) {
 		super(translate("title"));
 		this.settings = settings;
-		this.keys = keys;
-		this.openingKeyReleased = !keys.settings().isDown();
+		this.closingKey = new ClosingKey(keys.settings());
 		this.columns = List.of(
 			new Group(translate("color"), Stream.of(AccentColor.values()).map(this::colorOption).toList()),
 			new Group(translate("position"), Stream.of(PanelCorner.values()).map(this::cornerOption).toList()),
-			new Group(translate("infos"), this.toggles(Toggle.TICK, Toggle.STEPS, Toggle.CHANGED_BLOCKS, Toggle.CHANGE_ORDER, Toggle.KEYS))
+			new Group(translate("infos"), this.toggles(Toggle.TICK, Toggle.STEPS, Toggle.CHANGED_BLOCKS, Toggle.STORY, Toggle.KEYS))
 		);
 		this.inGame = new Group(translate("in_game"), this.toggles(Toggle.FRAME, Toggle.MARKERS, Toggle.NUMBERS));
+		this.history = new Group(translate("history"), Stream.of(HistoryLength.values()).map(this::historyOption).toList());
 		this.removeBreakpoints = new ActionButton(
 			settings,
 			ActionButton.Kind.SECONDARY,
@@ -72,6 +73,7 @@ public final class DebuggerSettingsScreen extends Screen {
 	protected void init() {
 		this.columns.forEach(group -> group.options().forEach(this::addRenderableWidget));
 		this.inGame.options().forEach(this::addRenderableWidget);
+		this.history.options().forEach(this::addRenderableWidget);
 		this.addRenderableWidget(this.removeBreakpoints);
 		this.addRenderableWidget(this.changeKeys);
 		this.addRenderableWidget(this.reset);
@@ -103,11 +105,12 @@ public final class DebuggerSettingsScreen extends Screen {
 		}
 		canvas.fill(new Region(left, this.inGameY() - this.spacing, width, 1), Palette.LINE);
 		canvas.text(TextStyle.HEADING, this.inGame.title(), left, this.inGameY(), Palette.INK);
-		canvas.text(TextStyle.HEADING, translate("breakpoints"), this.breakpointsX(), this.inGameY(), Palette.INK);
+		canvas.text(TextStyle.HEADING, this.history.title(), this.columnX(1), this.inGameY(), Palette.INK);
+		canvas.text(TextStyle.HEADING, translate("breakpoints"), this.columnX(2), this.inGameY(), Palette.INK);
 		canvas.text(
 			TextStyle.BODY,
 			translate("breakpoints.count", breakpoints),
-			this.breakpointsX(),
+			this.columnX(2),
 			this.inGameY() + HEADING_HEIGHT,
 			Palette.INK_MUTED
 		);
@@ -118,20 +121,13 @@ public final class DebuggerSettingsScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (this.keys.settings().matches(event)) {
-			this.closingKeyPressed = this.openingKeyReleased;
-			return true;
-		}
-		return super.keyPressed(event);
+		return this.closingKey.pressed(event) || super.keyPressed(event);
 	}
 
 	@Override
 	public boolean keyReleased(KeyEvent event) {
-		if (this.keys.settings().matches(event)) {
-			this.openingKeyReleased = true;
-			if (this.closingKeyPressed) {
-				this.onClose();
-			}
+		if (this.closingKey.released(event)) {
+			this.onClose();
 			return true;
 		}
 		return super.keyReleased(event);
@@ -165,9 +161,10 @@ public final class DebuggerSettingsScreen extends Screen {
 			placeOptions(this.columns.get(column), this.columnX(column), this.columnsY(), this.columnWidth());
 		}
 		int left = this.dialog.x() + this.spacing;
-		placeOptions(this.inGame, left, this.inGameY(), this.halfWidth());
+		placeOptions(this.inGame, left, this.inGameY(), this.columnWidth());
+		placeOptions(this.history, this.columnX(1), this.inGameY(), this.columnWidth());
 		int removeY = this.inGameY() + HEADING_HEIGHT + TextStyle.BODY.lineHeight() + BUTTON_GAP;
-		this.placeButton(this.removeBreakpoints, this.breakpointsX(), removeY);
+		this.placeButton(this.removeBreakpoints, this.columnX(2), removeY);
 		int buttonX = this.placeButton(this.changeKeys, left, this.buttonsY()) + BUTTON_GAP;
 		this.placeButton(this.reset, buttonX, this.buttonsY());
 		int doneX = this.dialog.right() - this.spacing - ActionButton.widthFor(this.font, this.done.getMessage());
@@ -204,14 +201,6 @@ public final class DebuggerSettingsScreen extends Screen {
 
 	private int buttonHeight() {
 		return this.spacing == 24 ? 44 : 36;
-	}
-
-	private int halfWidth() {
-		return (this.dialog.width() - 2 * this.spacing - COLUMN_GAP) / 2;
-	}
-
-	private int breakpointsX() {
-		return this.dialog.x() + this.spacing + this.halfWidth() + COLUMN_GAP;
 	}
 
 	private int columnWidth() {
@@ -258,6 +247,17 @@ public final class DebuggerSettingsScreen extends Screen {
 				this.settings.setCorner(corner);
 				this.arrange();
 			}
+		);
+	}
+
+	private OptionButton historyOption(HistoryLength length) {
+		return new OptionButton(
+			this.settings,
+			OptionButton.Kind.RADIO,
+			length.label(),
+			OptionalInt.empty(),
+			() -> this.settings.historyLength() == length,
+			() -> this.settings.setHistoryLength(length)
 		);
 	}
 

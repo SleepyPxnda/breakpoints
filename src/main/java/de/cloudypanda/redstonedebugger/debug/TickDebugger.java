@@ -17,11 +17,15 @@ import net.minecraft.world.level.storage.LevelResource;
 import org.jspecify.annotations.Nullable;
 
 public final class TickDebugger {
+	public static final int DEFAULT_HISTORY_TICKS = 200;
 	private static volatile @Nullable TickDebugger current;
+	private static volatile int historyTicks = DEFAULT_HISTORY_TICKS;
 
 	private final MinecraftServer server;
 	private final ServerTickRateManager tickRate;
 	private final ChangeRecorder recorder = new ChangeRecorder();
+	private final HistoryRecorder history = new HistoryRecorder();
+	private final CauseTracer tracer;
 	private final BreakpointStore breakpoints;
 	private volatile DebugSnapshot snapshot;
 	private Map<ResourceKey<Level>, TickChanges> changes = Map.of();
@@ -34,10 +38,12 @@ public final class TickDebugger {
 	private boolean intervened;
 	private boolean pausedInLastSprintTick;
 	private int steps;
+	private long runningTick;
 
 	private TickDebugger(MinecraftServer server) {
 		this.server = server;
 		this.tickRate = server.tickRateManager();
+		this.tracer = new CauseTracer(server, this.history);
 		this.breakpoints = new BreakpointStore(server.getWorldPath(new LevelResource(BreakpointStore.FILE_NAME)));
 		this.snapshot = DebugSnapshot.inactive(this.breakpoints.all());
 	}
@@ -61,6 +67,15 @@ public final class TickDebugger {
 
 	public static @Nullable TickDebugger current() {
 		return current;
+	}
+
+	public static @Nullable CauseTracer tracer() {
+		TickDebugger debugger = current;
+		return debugger != null && debugger.server.isSameThread() && debugger.active ? debugger.tracer : null;
+	}
+
+	public static void keepHistoryFor(int ticks) {
+		historyTicks = ticks;
 	}
 
 	public DebugSnapshot snapshot() {
@@ -129,14 +144,11 @@ public final class TickDebugger {
 	}
 
 	public void beforeBlockChange(LevelChunk chunk, BlockPos pos, BlockState after) {
-		if (!this.active || this.finishingChunk) {
+		if (!this.active || this.finishingChunk || !this.server.isSameThread()) {
 			return;
 		}
 		boolean partOfTick = this.insideTick && this.tickRate.runsNormally();
 		boolean duringPause = !partOfTick && this.tickRate.isFrozen();
-		if (!this.stepTick && !duringPause && this.breakpoints.isEmpty()) {
-			return;
-		}
 		if (after.isAir() && chunk.getSection(chunk.getSectionIndex(pos.getY())).hasOnlyAir()) {
 			return;
 		}
@@ -144,14 +156,17 @@ public final class TickDebugger {
 		if (before == after) {
 			return;
 		}
+		GlobalPos position = GlobalPos.of(chunk.getLevel().dimension(), pos.immutable());
+		long tick = partOfTick ? this.runningTick : this.gameTime();
+		BlockChange change = this.history.record(tick, !partOfTick, position, before, after, this.tracer.causeAt(position.pos()));
+		this.tracer.changed(change);
 		if (duringPause) {
 			this.intervened = true;
 			return;
 		}
-		GlobalPos position = GlobalPos.of(chunk.getLevel().dimension(), pos.immutable());
-		this.recorder.record(position, before, after);
+		this.recorder.record(change);
 		if (this.breakpoints.contains(position)) {
-			this.recorder.trigger(position, before, after);
+			this.recorder.trigger(change);
 		}
 	}
 
@@ -161,6 +176,8 @@ public final class TickDebugger {
 
 	private void start() {
 		this.active = true;
+		this.history.clear();
+		this.tracer.clear();
 		this.frozenBeforeStart = this.frozenApartFromSprint();
 		this.forgetPause();
 	}
@@ -168,6 +185,8 @@ public final class TickDebugger {
 	private void stop() {
 		this.active = false;
 		this.recorder.clear();
+		this.history.clear();
+		this.tracer.clear();
 		boolean frozen = this.tickRate.isFrozen() || this.frozenApartFromSprint();
 		this.pausedInLastSprintTick = false;
 		if (frozen && !this.frozenBeforeStart) {
@@ -222,6 +241,8 @@ public final class TickDebugger {
 
 	private void beginTick() {
 		this.insideTick = true;
+		this.runningTick = this.gameTime() + 1;
+		this.tracer.clear();
 		this.stepTick = this.active && this.tickRate.isFrozen() && this.tickRate.runsNormally();
 		this.recorder.clear();
 	}
@@ -238,6 +259,8 @@ public final class TickDebugger {
 			this.pauseAtBreakpoint();
 		}
 		this.recorder.clear();
+		this.tracer.clear();
+		this.history.forgetBefore(this.gameTime() - historyTicks);
 		this.insideTick = false;
 		this.stepTick = false;
 		this.publish();
@@ -257,12 +280,17 @@ public final class TickDebugger {
 		this.snapshot = new DebugSnapshot(
 			true,
 			paused,
-			this.server.overworld().getGameTime(),
+			this.gameTime(),
 			this.steps,
 			this.intervened,
 			this.changes,
 			this.triggered,
-			this.breakpoints.all()
+			this.breakpoints.all(),
+			paused ? this.history.history() : History.EMPTY
 		);
+	}
+
+	private long gameTime() {
+		return this.server.overworld().getGameTime();
 	}
 }

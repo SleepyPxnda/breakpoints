@@ -46,6 +46,18 @@ final class DebuggerControls {
 		this.press(InputConstants.KEY_F9);
 	}
 
+	void previousStep() {
+		this.press(InputConstants.KEY_LEFT);
+	}
+
+	void nextStep() {
+		this.press(InputConstants.KEY_RIGHT);
+	}
+
+	void history() {
+		this.press(InputConstants.KEY_H);
+	}
+
 	void openSettings() {
 		this.press(InputConstants.KEY_F10);
 	}

@@ -23,6 +23,7 @@ public final class DebuggerSettings {
 	private final Path file;
 	private AccentColor color = AccentColor.MAGENTA;
 	private PanelCorner corner = PanelCorner.TOP_LEFT;
+	private HistoryLength historyLength = HistoryLength.MEDIUM;
 	private final Set<Toggle> hidden = EnumSet.noneOf(Toggle.class);
 
 	public DebuggerSettings(Path file) {
@@ -42,6 +43,10 @@ public final class DebuggerSettings {
 		return this.corner;
 	}
 
+	public HistoryLength historyLength() {
+		return this.historyLength;
+	}
+
 	public boolean shows(Toggle toggle) {
 		return !this.hidden.contains(toggle);
 	}
@@ -53,6 +58,11 @@ public final class DebuggerSettings {
 
 	public void setCorner(PanelCorner corner) {
 		this.corner = corner;
+		this.save();
+	}
+
+	public void setHistoryLength(HistoryLength historyLength) {
+		this.historyLength = historyLength;
 		this.save();
 	}
 
@@ -68,6 +78,7 @@ public final class DebuggerSettings {
 	public void reset() {
 		this.color = AccentColor.MAGENTA;
 		this.corner = PanelCorner.TOP_LEFT;
+		this.historyLength = HistoryLength.MEDIUM;
 		this.hidden.clear();
 		this.save();
 	}
@@ -83,6 +94,7 @@ public final class DebuggerSettings {
 			}
 			this.color = Objects.requireNonNullElse(stored.color(), AccentColor.MAGENTA);
 			this.corner = Objects.requireNonNullElse(stored.corner(), PanelCorner.TOP_LEFT);
+			this.historyLength = Objects.requireNonNullElse(stored.historyLength(), HistoryLength.MEDIUM);
 			if (stored.hidden() != null) {
 				stored.hidden().stream().filter(Objects::nonNull).forEach(this.hidden::add);
 			}
@@ -94,12 +106,17 @@ public final class DebuggerSettings {
 	private void save() {
 		try {
 			Files.createDirectories(this.file.getParent());
-			Files.writeString(this.file, GSON.toJson(new Stored(this.color, this.corner, List.copyOf(this.hidden))));
+			Files.writeString(this.file, GSON.toJson(new Stored(this.color, this.corner, this.historyLength, List.copyOf(this.hidden))));
 		} catch (IOException exception) {
 			LOGGER.warn("Could not write {}", this.file, exception);
 		}
 	}
 
-	private record Stored(@Nullable AccentColor color, @Nullable PanelCorner corner, @Nullable List<@Nullable Toggle> hidden) {
+	private record Stored(
+		@Nullable AccentColor color,
+		@Nullable PanelCorner corner,
+		@Nullable HistoryLength historyLength,
+		@Nullable List<@Nullable Toggle> hidden
+	) {
 	}
 }

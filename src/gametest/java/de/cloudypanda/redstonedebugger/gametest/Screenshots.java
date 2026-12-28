@@ -4,6 +4,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.function.IntPredicate;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.util.ARGB;
@@ -26,11 +27,19 @@ final class Screenshots {
 	}
 
 	static int countPixels(Path screenshot, int color, double left, double top, double right, double bottom) {
+		return countMatching(screenshot, pixel -> pixel == color, left, top, right, bottom);
+	}
+
+	static int countSimilar(Path screenshot, int color, double left, double top, double right, double bottom) {
+		return countMatching(screenshot, pixel -> isNear(pixel, color), left, top, right, bottom);
+	}
+
+	private static int countMatching(Path screenshot, IntPredicate matches, double left, double top, double right, double bottom) {
 		BufferedImage image = read(screenshot);
 		int count = 0;
 		for (int y = (int) (image.getHeight() * top); y < image.getHeight() * bottom; y++) {
 			for (int x = (int) (image.getWidth() * left); x < image.getWidth() * right; x++) {
-				if (image.getRGB(x, y) == color) {
+				if (matches.test(image.getRGB(x, y))) {
 					count++;
 				}
 			}
