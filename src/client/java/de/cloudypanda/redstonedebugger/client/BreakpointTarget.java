@@ -1,5 +1,6 @@
 package de.cloudypanda.redstonedebugger.client;
 
+import de.cloudypanda.redstonedebugger.debug.Breakpoint;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -17,7 +18,7 @@ final class BreakpointTarget {
 	private BreakpointTarget() {
 	}
 
-	static Optional<GlobalPos> find(Minecraft client, List<BlockPos> breakpoints) {
+	static Optional<GlobalPos> find(Minecraft client, List<Breakpoint> breakpoints) {
 		ClientLevel level = client.level;
 		Entity viewer = client.getCameraEntity();
 		if (level == null || viewer == null) {
@@ -31,10 +32,10 @@ final class BreakpointTarget {
 			target = hit.getBlockPos();
 			closest = eye.distanceToSqr(hit.getLocation());
 		}
-		for (BlockPos breakpoint : breakpoints) {
-			Optional<Vec3> hit = BlockBounds.breakpointTarget(breakpoint).clip(eye, end);
+		for (Breakpoint breakpoint : breakpoints) {
+			Optional<Vec3> hit = BlockBounds.breakpointTarget(breakpoint.pos()).clip(eye, end);
 			if (hit.isPresent() && eye.distanceToSqr(hit.get()) < closest) {
-				target = breakpoint;
+				target = breakpoint.pos();
 				closest = eye.distanceToSqr(hit.get());
 			}
 		}

@@ -1,9 +1,11 @@
 package de.cloudypanda.redstonedebugger.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import de.cloudypanda.redstonedebugger.debug.Breakpoint;
 import de.cloudypanda.redstonedebugger.debug.DebugMode;
 import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.TickDebugger;
+import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
@@ -69,21 +71,44 @@ final class DebuggerControls {
 		this.press(InputConstants.KEY_H);
 	}
 
+	void breakpointList() {
+		this.press(InputConstants.KEY_K);
+	}
+
+	void enableBreakpoints(boolean enabled, ResourceKey<Level> dimension, BlockPos... positions) {
+		for (BlockPos pos : positions) {
+			this.debugger().setBreakpointEnabled(GlobalPos.of(dimension, pos), enabled);
+		}
+		this.context.waitTicks(SETTLE_TICKS);
+	}
+
+	List<GlobalPos> breakpoints() {
+		return positions(this.snapshot());
+	}
+
+	static List<GlobalPos> positions(DebugSnapshot snapshot) {
+		return snapshot.breakpoints().stream().map(Breakpoint::position).toList();
+	}
+
 	void openSettings() {
 		this.press(InputConstants.KEY_F10);
 	}
 
 	void holdSettingsKey() {
-		this.context.getInput().holdKey(InputConstants.KEY_F10);
+		this.hold(InputConstants.KEY_F10);
+	}
+
+	void hold(int key) {
+		this.context.getInput().holdKey(key);
 		for (int repeat = 0; repeat < KEY_REPEATS; repeat++) {
 			this.context.waitTick();
 			this.context.runOnClient(client -> client.keyboardHandler.keyPress(
 				client.getWindow().handle(),
 				InputConstants.REPEAT,
-				new KeyEvent(InputConstants.KEY_F10, 0, 0)
+				new KeyEvent(key, 0, 0)
 			));
 		}
-		this.context.getInput().releaseKey(InputConstants.KEY_F10);
+		this.context.getInput().releaseKey(key);
 		this.context.waitTicks(SETTLE_TICKS);
 	}
 

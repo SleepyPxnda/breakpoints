@@ -2,13 +2,12 @@ package de.cloudypanda.redstonedebugger.client.hud;
 
 import de.cloudypanda.redstonedebugger.client.ui.Canvas;
 import de.cloudypanda.redstonedebugger.client.ui.Palette;
+import de.cloudypanda.redstonedebugger.client.ui.PlaceText;
 import de.cloudypanda.redstonedebugger.client.ui.Region;
 import de.cloudypanda.redstonedebugger.client.ui.TextStyle;
 import de.cloudypanda.redstonedebugger.debug.TriggeredBreakpoint;
 import java.util.List;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
@@ -56,13 +55,13 @@ final class BreakpointBox {
 		canvas.text(TextStyle.SMALL_STRONG, DebuggerPanel.translate("breakpoint.title"), x, y, accent);
 		for (TriggeredBreakpoint breakpoint : this.shown) {
 			y += LINE;
-			Component coordinates = coordinates(breakpoint.position().pos());
+			Component coordinates = PlaceText.coordinates(breakpoint.position().pos());
 			int coordinatesX = right - canvas.textWidth(TextStyle.CODE, coordinates);
 			canvas.text(TextStyle.SMALL, canvas.fit(TextStyle.SMALL, breakpoint.state().getBlock().getName(), coordinatesX - GAP - x), x, y, Palette.INK);
 			canvas.text(TextStyle.CODE, coordinates, coordinatesX, y - 1, Palette.INK_MUTED);
 			if (this.isElsewhere(breakpoint)) {
 				y += LINE;
-				canvas.text(TextStyle.SMALL, dimensionName(breakpoint.position().dimension()), x, y, Palette.INK_MUTED);
+				canvas.text(TextStyle.SMALL, PlaceText.dimension(breakpoint.position().dimension()), x, y, Palette.INK_MUTED);
 			}
 		}
 		if (this.hidden > 0) {
@@ -72,14 +71,5 @@ final class BreakpointBox {
 
 	private boolean isElsewhere(TriggeredBreakpoint breakpoint) {
 		return breakpoint.position().dimension() != this.dimension;
-	}
-
-	private static Component coordinates(BlockPos pos) {
-		return Component.literal((pos.getX() + " " + pos.getY() + " " + pos.getZ()).replace('-', '−'));
-	}
-
-	private static Component dimensionName(ResourceKey<Level> dimension) {
-		Identifier id = dimension.identifier();
-		return Component.translatableWithFallback("breakpoints.dimension." + id.toLanguageKey(), id.toString());
 	}
 }

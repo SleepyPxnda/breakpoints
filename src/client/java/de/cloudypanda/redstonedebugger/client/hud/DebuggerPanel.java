@@ -201,7 +201,9 @@ public final class DebuggerPanel implements HudElement {
 			this.addRow(rows, Toggle.CHANGED_BLOCKS, snapshot.changesIn(currentDimension()).positions().size());
 		}
 		if (!snapshot.breakpoints().isEmpty()) {
-			rows.add(new Row(translate("breakpoints"), number(snapshot.breakpoints().size())));
+			Component count = number(snapshot.breakpoints().size());
+			int disabled = snapshot.disabledBreakpoints();
+			rows.add(new Row(translate("breakpoints"), disabled == 0 ? count : translate("breakpoints.some_off", count, number(disabled))));
 		}
 		return rows;
 	}

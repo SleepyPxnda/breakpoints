@@ -51,6 +51,18 @@ public final class NeutralityClientGameTest implements FabricClientGameTest {
 			List<String> interrupted = this.finishCircuit(context, world.getServer());
 			compare(undisturbed, interrupted);
 
+			context.waitTicks(REST_TICKS);
+			controls.enableBreakpoints(false, Level.OVERWORLD, CIRCUIT.lamp(), CIRCUIT.piston(), CIRCUIT.pushedBlock());
+			if (controls.snapshot().paused()) {
+				controls.pauseOrResume();
+				context.waitTicks(REST_TICKS);
+			}
+			DebuggerControls.checkEquals(3, controls.snapshot().disabledBreakpoints(), "Disabled breakpoints");
+			this.startCircuit(world.getServer());
+			List<String> passed = this.finishCircuit(context, world.getServer());
+			DebuggerControls.check(!controls.snapshot().paused(), "Disabled breakpoints should not pause the circuit");
+			compare(undisturbed, passed);
+
 			controls.evaluate();
 			DebuggerControls.checkEquals(DebugMode.EDIT, controls.snapshot().mode(), "Mode while building");
 			context.waitTicks(REST_TICKS);

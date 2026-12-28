@@ -7,6 +7,7 @@ import de.cloudypanda.redstonedebugger.debug.History;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -28,7 +29,11 @@ public final class StoryText {
 		BlockState after = change.after();
 		boolean appears = before.isAir() || before.is(Blocks.MOVING_PISTON);
 		BlockState named = appears && !after.isAir() ? after : before;
-		return named.is(Blocks.MOVING_PISTON) ? translate("moving_block") : named.getBlock().getName();
+		return name(named.getBlock());
+	}
+
+	public static Component name(Block block) {
+		return block == Blocks.MOVING_PISTON ? translate("moving_block") : block.getName();
 	}
 
 	public static Component reason(BlockChange change, History history) {

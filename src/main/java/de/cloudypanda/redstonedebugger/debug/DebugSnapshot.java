@@ -17,14 +17,14 @@ public record DebugSnapshot(
 	boolean intervened,
 	Map<ResourceKey<Level>, TickChanges> changes,
 	List<TriggeredBreakpoint> triggered,
-	List<GlobalPos> breakpoints,
+	List<Breakpoint> breakpoints,
 	History history
 ) {
-	static DebugSnapshot inactive(List<GlobalPos> breakpoints) {
+	static DebugSnapshot inactive(List<Breakpoint> breakpoints) {
 		return new DebugSnapshot(DebugMode.OFF, false, 0, 0, false, Map.of(), List.of(), breakpoints, History.EMPTY);
 	}
 
-	static DebugSnapshot editing(long tick, List<GlobalPos> breakpoints) {
+	static DebugSnapshot editing(long tick, List<Breakpoint> breakpoints) {
 		return new DebugSnapshot(DebugMode.EDIT, false, tick, 0, false, Map.of(), List.of(), breakpoints, History.EMPTY);
 	}
 
@@ -44,7 +44,11 @@ public record DebugSnapshot(
 			.collect(Collectors.toSet());
 	}
 
-	public List<BlockPos> breakpointsIn(ResourceKey<Level> dimension) {
-		return this.breakpoints.stream().filter(position -> position.dimension() == dimension).map(GlobalPos::pos).toList();
+	public List<Breakpoint> breakpointsIn(ResourceKey<Level> dimension) {
+		return this.breakpoints.stream().filter(breakpoint -> breakpoint.position().dimension() == dimension).toList();
+	}
+
+	public int disabledBreakpoints() {
+		return (int) this.breakpoints.stream().filter(breakpoint -> !breakpoint.enabled()).count();
 	}
 }

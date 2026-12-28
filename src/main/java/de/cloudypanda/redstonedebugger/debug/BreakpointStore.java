@@ -12,10 +12,14 @@ import de.cloudypanda.redstonedebugger.RedstoneDebugger;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,11 +27,12 @@ final class BreakpointStore {
 	static final String FILE_NAME = RedstoneDebugger.MOD_ID + ".json";
 	private static final Logger LOGGER = LoggerFactory.getLogger(RedstoneDebugger.MOD_ID);
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-	private static final Codec<List<GlobalPos>> CODEC = GlobalPos.CODEC.listOf().fieldOf("breakpoints").codec();
+	private static final Codec<List<Breakpoint>> CODEC = Breakpoint.CODEC.listOf().fieldOf("breakpoints").codec();
 
 	private final Path file;
-	private final Set<GlobalPos> positions = new LinkedHashSet<>();
-	private List<GlobalPos> all = List.of();
+	private final Map<GlobalPos, Breakpoint> breakpoints = new LinkedHashMap<>();
+	private List<Breakpoint> all = List.of();
+	private boolean unsavedBlocks;
 
 	BreakpointStore(Path file) {
 		this.file = file;
@@ -35,28 +40,73 @@ final class BreakpointStore {
 		this.load();
 	}
 
-	List<GlobalPos> all() {
+	List<Breakpoint> all() {
 		return this.all;
 	}
 
-	boolean contains(GlobalPos position) {
-		return this.positions.contains(position);
+	boolean stopsAt(GlobalPos position) {
+		Breakpoint breakpoint = this.breakpoints.get(position);
+		return breakpoint != null && breakpoint.enabled();
 	}
 
 	void toggle(GlobalPos position) {
-		if (!this.positions.remove(position)) {
-			this.positions.add(position);
+		if (this.breakpoints.remove(position) == null) {
+			this.breakpoints.put(position, Breakpoint.at(position));
 		}
 		this.changed();
 	}
 
+	void setEnabled(GlobalPos position, boolean enabled) {
+		if (this.breakpoints.computeIfPresent(position, (key, breakpoint) -> breakpoint.withEnabled(enabled)) != null) {
+			this.changed();
+		}
+	}
+
+	void remove(GlobalPos position) {
+		if (this.breakpoints.remove(position) != null) {
+			this.changed();
+		}
+	}
+
 	void clear() {
-		this.positions.clear();
+		this.breakpoints.clear();
 		this.changed();
 	}
 
+	void readBlocks(MinecraftServer server) {
+		boolean different = false;
+		for (Map.Entry<GlobalPos, Breakpoint> entry : this.breakpoints.entrySet()) {
+			GlobalPos position = entry.getKey();
+			ServerLevel level = server.getLevel(position.dimension());
+			LevelChunk chunk = level == null ? null : level.getChunkSource().getChunkNow(position.pos().getX() >> 4, position.pos().getZ() >> 4);
+			if (chunk == null) {
+				continue;
+			}
+			Block block = chunk.getBlockState(position.pos()).getBlock();
+			if (entry.getValue().block().filter(known -> known == block).isEmpty()) {
+				entry.setValue(entry.getValue().withBlock(block));
+				different = true;
+			}
+		}
+		if (different) {
+			this.all = List.copyOf(this.breakpoints.values());
+			this.unsavedBlocks = true;
+		}
+	}
+
+	void saveBlocks() {
+		if (this.unsavedBlocks) {
+			this.save();
+		}
+	}
+
 	private void changed() {
-		this.all = List.copyOf(this.positions);
+		this.all = List.copyOf(this.breakpoints.values());
+		this.save();
+	}
+
+	private void save() {
+		this.unsavedBlocks = false;
 		try {
 			JsonElement json = CODEC.encodeStart(JsonOps.INSTANCE, this.all).getOrThrow();
 			Files.writeString(this.file, GSON.toJson(json));
@@ -71,8 +121,8 @@ final class BreakpointStore {
 		}
 		try {
 			JsonElement json = JsonParser.parseString(Files.readString(this.file));
-			this.positions.addAll(CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
-			this.all = List.copyOf(this.positions);
+			CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().forEach(breakpoint -> this.breakpoints.put(breakpoint.position(), breakpoint));
+			this.all = List.copyOf(this.breakpoints.values());
 		} catch (IOException | JsonParseException | IllegalStateException exception) {
 			LOGGER.warn("Could not read {}, starting without breakpoints", this.file, exception);
 		}

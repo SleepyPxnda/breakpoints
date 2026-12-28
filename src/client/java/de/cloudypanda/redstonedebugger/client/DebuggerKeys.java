@@ -14,7 +14,8 @@ public record DebuggerKeys(
 	KeyMapping settings,
 	KeyMapping previous,
 	KeyMapping next,
-	KeyMapping history
+	KeyMapping history,
+	KeyMapping list
 ) {
 	public static DebuggerKeys register() {
 		KeyMapping.Category category = KeyMapping.Category.register(RedstoneDebugger.id("main"));
@@ -27,7 +28,8 @@ public record DebuggerKeys(
 			register("settings", InputConstants.KEY_F10, category),
 			register("previous", InputConstants.KEY_LEFT, category),
 			register("next", InputConstants.KEY_RIGHT, category),
-			register("history", InputConstants.KEY_H, category)
+			register("history", InputConstants.KEY_H, category),
+			register("list", InputConstants.KEY_K, category)
 		);
 	}
 

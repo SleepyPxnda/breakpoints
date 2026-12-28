@@ -50,7 +50,13 @@ public final class TickDebugger {
 
 	public static void register() {
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> current = server.isDedicatedServer() ? null : new TickDebugger(server));
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> current = null);
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			TickDebugger debugger = current;
+			if (debugger != null) {
+				debugger.breakpoints.saveBlocks();
+			}
+			current = null;
+		});
 		ServerTickEvents.START_SERVER_TICK.register(server -> {
 			TickDebugger debugger = current;
 			if (debugger != null) {
@@ -136,6 +142,20 @@ public final class TickDebugger {
 		});
 	}
 
+	public void setBreakpointEnabled(GlobalPos position, boolean enabled) {
+		this.server.execute(() -> {
+			this.breakpoints.setEnabled(position, enabled);
+			this.publish();
+		});
+	}
+
+	public void removeBreakpoint(GlobalPos position) {
+		this.server.execute(() -> {
+			this.breakpoints.remove(position);
+			this.publish();
+		});
+	}
+
 	public void removeAllBreakpoints() {
 		this.server.execute(() -> {
 			this.breakpoints.clear();
@@ -177,7 +197,7 @@ public final class TickDebugger {
 			return;
 		}
 		this.recorder.record(change);
-		if (this.breakpoints.contains(position)) {
+		if (this.breakpoints.stopsAt(position)) {
 			this.recorder.trigger(change);
 		}
 	}
@@ -283,6 +303,7 @@ public final class TickDebugger {
 	}
 
 	private void publish() {
+		this.breakpoints.readBlocks(this.server);
 		if (!this.isEvaluating()) {
 			this.snapshot = this.mode == DebugMode.EDIT
 				? DebugSnapshot.editing(this.gameTime(), this.breakpoints.all())

@@ -35,11 +35,12 @@ public final class DebuggerSettingsScreen extends Screen {
 	private static final int SCROLL_STEP = 24;
 
 	private final DebuggerSettings settings;
+	private final DebuggerKeys keys;
 	private final ClosingKey closingKey;
 	private final List<Group> columns;
 	private final Group inGame;
 	private final Group history;
-	private final ActionButton removeBreakpoints;
+	private final ActionButton showBreakpoints;
 	private final ActionButton changeKeys;
 	private final ActionButton reset;
 	private final ActionButton done;
@@ -50,6 +51,7 @@ public final class DebuggerSettingsScreen extends Screen {
 	public DebuggerSettingsScreen(DebuggerSettings settings, DebuggerKeys keys) {
 		super(translate("title"));
 		this.settings = settings;
+		this.keys = keys;
 		this.closingKey = new ClosingKey(keys.settings());
 		this.columns = List.of(
 			new Group(translate("color"), Stream.of(AccentColor.values()).map(this::colorOption).toList()),
@@ -58,12 +60,7 @@ public final class DebuggerSettingsScreen extends Screen {
 		);
 		this.inGame = new Group(translate("in_game"), this.toggles(Toggle.FRAME, Toggle.MARKERS, Toggle.NUMBERS));
 		this.history = new Group(translate("history"), Stream.of(HistoryLength.values()).map(this::historyOption).toList());
-		this.removeBreakpoints = new ActionButton(
-			settings,
-			ActionButton.Kind.SECONDARY,
-			translate("breakpoints.remove"),
-			DebuggerSettingsScreen::removeAllBreakpoints
-		);
+		this.showBreakpoints = new ActionButton(settings, ActionButton.Kind.SECONDARY, translate("breakpoints.show"), this::openBreakpoints);
 		this.changeKeys = new ActionButton(settings, ActionButton.Kind.SECONDARY, translate("change_keys"), this::openKeys);
 		this.reset = new ActionButton(settings, ActionButton.Kind.GHOST, translate("reset"), this::resetSettings);
 		this.done = new ActionButton(settings, ActionButton.Kind.PRIMARY, translate("done"), this::onClose);
@@ -74,7 +71,7 @@ public final class DebuggerSettingsScreen extends Screen {
 		this.columns.forEach(group -> group.options().forEach(this::addRenderableWidget));
 		this.inGame.options().forEach(this::addRenderableWidget);
 		this.history.options().forEach(this::addRenderableWidget);
-		this.addRenderableWidget(this.removeBreakpoints);
+		this.addRenderableWidget(this.showBreakpoints);
 		this.addRenderableWidget(this.changeKeys);
 		this.addRenderableWidget(this.reset);
 		this.addRenderableWidget(this.done);
@@ -93,8 +90,8 @@ public final class DebuggerSettingsScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		int breakpoints = breakpointCount();
-		this.removeBreakpoints.active = breakpoints > 0;
+		TickDebugger debugger = TickDebugger.current();
+		this.showBreakpoints.active = debugger != null;
 		Canvas canvas = new Canvas(graphics);
 		canvas.outlinedFill(this.dialog, 12, Palette.SURFACE_OVERLAY, Palette.LINE);
 		int left = this.dialog.x() + this.spacing;
@@ -109,7 +106,7 @@ public final class DebuggerSettingsScreen extends Screen {
 		canvas.text(TextStyle.HEADING, translate("breakpoints"), this.columnX(2), this.inGameY(), Palette.INK);
 		canvas.text(
 			TextStyle.BODY,
-			translate("breakpoints.count", breakpoints),
+			BreakpointListScreen.count(debugger == null ? List.of() : debugger.snapshot().breakpoints()),
 			this.columnX(2),
 			this.inGameY() + HEADING_HEIGHT,
 			Palette.INK_MUTED
@@ -163,8 +160,8 @@ public final class DebuggerSettingsScreen extends Screen {
 		int left = this.dialog.x() + this.spacing;
 		placeOptions(this.inGame, left, this.inGameY(), this.columnWidth());
 		placeOptions(this.history, this.columnX(1), this.inGameY(), this.columnWidth());
-		int removeY = this.inGameY() + HEADING_HEIGHT + TextStyle.BODY.lineHeight() + BUTTON_GAP;
-		this.placeButton(this.removeBreakpoints, this.columnX(2), removeY);
+		int showY = this.inGameY() + HEADING_HEIGHT + TextStyle.BODY.lineHeight() + BUTTON_GAP;
+		this.placeButton(this.showBreakpoints, this.columnX(2), showY);
 		int buttonX = this.placeButton(this.changeKeys, left, this.buttonsY()) + BUTTON_GAP;
 		this.placeButton(this.reset, buttonX, this.buttonsY());
 		int doneX = this.dialog.right() - this.spacing - ActionButton.widthFor(this.font, this.done.getMessage());
@@ -287,16 +284,8 @@ public final class DebuggerSettingsScreen extends Screen {
 		this.arrange();
 	}
 
-	private static int breakpointCount() {
-		TickDebugger debugger = TickDebugger.current();
-		return debugger == null ? 0 : debugger.snapshot().breakpoints().size();
-	}
-
-	private static void removeAllBreakpoints() {
-		TickDebugger debugger = TickDebugger.current();
-		if (debugger != null) {
-			debugger.removeAllBreakpoints();
-		}
+	private void openBreakpoints() {
+		this.minecraft.gui.setScreen(new BreakpointListScreen(this.settings, this.keys, this));
 	}
 
 	private static Component translate(String key, Object... arguments) {

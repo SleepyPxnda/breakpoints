@@ -7,6 +7,7 @@ import de.cloudypanda.redstonedebugger.client.trace.StoryStep;
 import de.cloudypanda.redstonedebugger.client.trace.Trace;
 import de.cloudypanda.redstonedebugger.client.ui.Palette;
 import de.cloudypanda.redstonedebugger.debug.BlockChange;
+import de.cloudypanda.redstonedebugger.debug.Breakpoint;
 import de.cloudypanda.redstonedebugger.debug.DebugSnapshot;
 import de.cloudypanda.redstonedebugger.debug.TickDebugger;
 import java.util.Set;
@@ -71,8 +72,11 @@ final class WorldMarkers {
 				this.collector.add(new CuboidGizmo(new AABB(pos).inflate(TINT_REACH), tint, false));
 			}
 		}
-		GizmoStyle breakpoint = GizmoStyle.strokeAndFill(Palette.ON_ACCENT, BREAKPOINT_EDGE_WIDTH, accent);
-		snapshot.breakpointsIn(level.dimension()).forEach(pos -> this.addOnTop(new CuboidGizmo(BlockBounds.breakpoint(pos), breakpoint, false)));
+		GizmoStyle enabled = GizmoStyle.strokeAndFill(Palette.ON_ACCENT, BREAKPOINT_EDGE_WIDTH, accent);
+		GizmoStyle disabled = GizmoStyle.strokeAndFill(Palette.ON_ACCENT, BREAKPOINT_EDGE_WIDTH, Palette.LINE_STRONG);
+		for (Breakpoint breakpoint : snapshot.breakpointsIn(level.dimension())) {
+			this.addOnTop(new CuboidGizmo(BlockBounds.breakpoint(breakpoint.pos()), breakpoint.enabled() ? enabled : disabled, false));
+		}
 		renderer.addMainThreadGizmos(this.collector.drainGizmos());
 	}
 

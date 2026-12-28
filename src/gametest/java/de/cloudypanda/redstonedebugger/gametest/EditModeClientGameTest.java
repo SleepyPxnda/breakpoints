@@ -47,7 +47,7 @@ public final class EditModeClientGameTest implements FabricClientGameTest {
 
 	private static void buildsWithoutPausing(ClientGameTestContext context, DebuggerControls controls, TestServerContext server) {
 		controls.breakpoint();
-		DebuggerControls.checkEquals(List.of(GlobalPos.of(Level.OVERWORLD, MARKED)), controls.snapshot().breakpoints(), "Breakpoints set in edit mode");
+		DebuggerControls.checkEquals(List.of(GlobalPos.of(Level.OVERWORLD, MARKED)), controls.breakpoints(), "Breakpoints set in edit mode");
 		change(context, server, Blocks.GOLD_BLOCK);
 		controls.pauseOrResume();
 		controls.step();
