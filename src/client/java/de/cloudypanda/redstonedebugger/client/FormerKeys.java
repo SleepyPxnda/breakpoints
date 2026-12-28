@@ -27,9 +27,10 @@ public final class FormerKeys {
 			if (!stored.contains(former) || stored.contains(current)) {
 				return;
 			}
-			Path renamed = options.resolveSibling(options.getFileName() + "." + RedstoneDebugger.MOD_ID);
+			Path target = options.toRealPath();
+			Path renamed = target.resolveSibling(target.getFileName() + "." + RedstoneDebugger.MOD_ID);
 			Files.writeString(renamed, stored.replace(former, current));
-			Files.move(renamed, options, StandardCopyOption.REPLACE_EXISTING);
+			Files.move(renamed, target, StandardCopyOption.REPLACE_EXISTING);
 		} catch (IOException exception) {
 			LOGGER.warn("Could not take over the keys in {}", options, exception);
 		}

@@ -28,10 +28,10 @@ public final class DebuggerSettingsScreen extends Screen {
 	private static final int WIDEST = 820;
 	private static final int EDGE = 16;
 	private static final int COLUMN_GAP = 32;
-	private static final int OPTION_GAP = 4;
+	private static final int ROOMY_OPTION_GAP = 4;
 	private static final int HEADING_HEIGHT = TextStyle.HEADING.lineHeight() + 8;
 	private static final int BUTTON_GAP = 12;
-	private static final int ROOMY_FROM = 540;
+	private static final int ROOMY_FROM = 620;
 	private static final int SCROLL_STEP = 24;
 
 	private final DebuggerSettings settings;
@@ -182,8 +182,8 @@ public final class DebuggerSettingsScreen extends Screen {
 	}
 
 	private int contentHeight() {
-		int tallest = this.columns.stream().mapToInt(Group::height).max().orElse(0);
-		return 6 * this.spacing + 2 + TextStyle.TITLE.lineHeight() + tallest + this.inGame.height() + this.buttonHeight() + this.spacing;
+		int tallest = this.columns.stream().mapToInt(group -> group.height(this.optionGap())).max().orElse(0);
+		return 6 * this.spacing + 2 + TextStyle.TITLE.lineHeight() + tallest + this.inGame.height(this.optionGap()) + this.buttonHeight() + this.spacing;
 	}
 
 	private int columnsY() {
@@ -191,12 +191,12 @@ public final class DebuggerSettingsScreen extends Screen {
 	}
 
 	private int inGameY() {
-		int tallest = this.columns.stream().mapToInt(Group::height).max().orElse(0);
+		int tallest = this.columns.stream().mapToInt(group -> group.height(this.optionGap())).max().orElse(0);
 		return this.columnsY() + tallest + 2 * this.spacing + 1;
 	}
 
 	private int buttonsY() {
-		return this.inGameY() + this.inGame.height() + 2 * this.spacing + 1;
+		return this.inGameY() + this.inGame.height(this.optionGap()) + 2 * this.spacing + 1;
 	}
 
 	private int buttonHeight() {
@@ -211,11 +211,15 @@ public final class DebuggerSettingsScreen extends Screen {
 		return this.dialog.x() + this.spacing + column * (this.columnWidth() + COLUMN_GAP);
 	}
 
-	private static void placeOptions(Group group, int x, int y, int width) {
+	private int optionGap() {
+		return this.spacing == 24 ? ROOMY_OPTION_GAP : 0;
+	}
+
+	private void placeOptions(Group group, int x, int y, int width) {
 		int optionY = y + HEADING_HEIGHT;
 		for (OptionButton option : group.options()) {
 			option.place(new Region(x, optionY, width, OptionButton.HEIGHT));
-			optionY += OptionButton.HEIGHT + OPTION_GAP;
+			optionY += OptionButton.HEIGHT + this.optionGap();
 		}
 	}
 
@@ -300,8 +304,8 @@ public final class DebuggerSettingsScreen extends Screen {
 	}
 
 	private record Group(Component title, List<OptionButton> options) {
-		int height() {
-			return HEADING_HEIGHT + this.options.size() * (OptionButton.HEIGHT + OPTION_GAP) - OPTION_GAP;
+		int height(int gap) {
+			return HEADING_HEIGHT + this.options.size() * (OptionButton.HEIGHT + gap) - gap;
 		}
 	}
 }

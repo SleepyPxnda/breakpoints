@@ -24,7 +24,7 @@ It only observes. Circuits and tick-perfect farms behave exactly as they do with
 
 Change the keys in the Minecraft controls. Color, position, shown details, frame, markers, numbers and history length are in the settings and are stored in `config/breakpoints.json`.
 
-The mod used to be called `redstone-debugger`. Settings, changed keys and breakpoints from that version are taken over.
+The mod used to be called `redstone-debugger`. Settings, changed keys and breakpoints from that version are taken over. Remove its jar from the `mods` folder, both cannot run together.
 
 ### Breakpoints
 

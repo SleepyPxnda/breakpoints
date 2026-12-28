@@ -19,11 +19,16 @@ public final class FormerName {
 			return false;
 		}
 		try {
-			Files.move(former, file);
-			return true;
+			Files.copy(former, file);
 		} catch (IOException exception) {
-			LOGGER.warn("Could not rename {} to {}", former, file, exception);
+			LOGGER.warn("Could not take over {} as {}", former, file, exception);
 			return false;
 		}
+		try {
+			Files.delete(former);
+		} catch (IOException exception) {
+			LOGGER.warn("Could not delete {}", former, exception);
+		}
+		return true;
 	}
 }

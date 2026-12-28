@@ -2,9 +2,10 @@ package de.cloudypanda.redstonedebugger.gametest;
 
 import de.cloudypanda.redstonedebugger.client.screen.DebuggerSettingsScreen;
 import de.cloudypanda.redstonedebugger.client.settings.AccentColor;
-import de.cloudypanda.redstonedebugger.client.ui.Palette;
+import de.cloudypanda.redstonedebugger.client.trace.StepKind;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
@@ -57,12 +58,18 @@ public final class BreakpointViewsClientGameTest implements FabricClientGameTest
 			context.waitFor(client -> controls.snapshot().paused());
 			context.waitTicks(3);
 			Path hit = context.takeScreenshot("breakpoints-hit");
-			DebuggerControls.check(numberPixels(hit) - numberPixels(running) > FEWEST_NUMBER_PIXELS, "The changed blocks should be numbered");
 			DebuggerControls.check(tintedPixels(running, hit) > FEWEST_TINTED_PIXELS, "The triggered blocks should be tinted");
 
 			controls.openSettings();
 			context.waitForScreen(DebuggerSettingsScreen.class);
 			context.takeScreenshot("breakpoints-settings");
+			context.clickScreenButton("breakpoints.settings.toggle.numbers");
+			context.clickScreenButton("breakpoints.settings.done");
+			context.waitTicks(3);
+			Path unnumbered = context.takeScreenshot("breakpoints-hit-without-numbers");
+			DebuggerControls.check(stepPixels(hit) - stepPixels(unnumbered) > FEWEST_NUMBER_PIXELS, "The changed blocks should be numbered");
+			controls.openSettings();
+			context.waitForScreen(DebuggerSettingsScreen.class);
 			context.getInput().resizeWindow(854, 480);
 			context.waitTicks(3);
 			context.takeScreenshot("breakpoints-settings-small-window");
@@ -108,12 +115,12 @@ public final class BreakpointViewsClientGameTest implements FabricClientGameTest
 		return Screenshots.shareKept(expected, actual, AccentColor.RED.argb(), 0.3, 0.2, 0.95, 0.85);
 	}
 
-	private static int numberPixels(Path screenshot) {
-		return Screenshots.countPixels(screenshot, Palette.ON_ACCENT, 0.3, 0.2, 0.95, 0.85);
+	private static int stepPixels(Path screenshot) {
+		return Stream.of(StepKind.values()).mapToInt(kind -> Screenshots.countSimilar(screenshot, kind.argb(), 0.3, 0.2, 0.95, 0.85)).sum();
 	}
 
 	private static int tintedPixels(Path before, Path after) {
-		return Screenshots.countTinted(before, after, AccentColor.RED.argb(), 0.3, 0.2, 0.95, 0.85);
+		return Screenshots.countTinted(before, after, StepKind.MOVEMENT.argb(), 0.3, 0.2, 0.95, 0.85);
 	}
 
 	private static void power(TestServerContext server, BlockPos pos) {
