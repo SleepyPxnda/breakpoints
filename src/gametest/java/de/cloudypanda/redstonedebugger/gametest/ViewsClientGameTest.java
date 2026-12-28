@@ -28,7 +28,7 @@ public final class ViewsClientGameTest implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			this.showCircuit(context, world);
 
-			controls.toggle();
+			controls.start();
 			context.takeScreenshot("debug-mode-running");
 
 			controls.pauseOrResume();

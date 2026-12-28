@@ -30,7 +30,7 @@ public final class TickDebugger {
 	private volatile DebugSnapshot snapshot;
 	private Map<ResourceKey<Level>, TickChanges> changes = Map.of();
 	private List<TriggeredBreakpoint> triggered = List.of();
-	private boolean active;
+	private DebugMode mode = DebugMode.OFF;
 	private boolean frozenBeforeStart;
 	private boolean insideTick;
 	private boolean stepTick;
@@ -71,7 +71,7 @@ public final class TickDebugger {
 
 	public static @Nullable CauseTracer tracer() {
 		TickDebugger debugger = current;
-		return debugger != null && debugger.server.isSameThread() && debugger.active ? debugger.tracer : null;
+		return debugger != null && debugger.server.isSameThread() && debugger.isEvaluating() ? debugger.tracer : null;
 	}
 
 	public static void keepHistoryFor(int ticks) {
@@ -84,10 +84,22 @@ public final class TickDebugger {
 
 	public void toggleActive() {
 		this.server.execute(() -> {
-			if (this.active) {
-				this.stop();
-			} else {
-				this.start();
+			if (this.isEvaluating()) {
+				this.stopEvaluating();
+			}
+			this.mode = this.mode == DebugMode.OFF ? DebugMode.EDIT : DebugMode.OFF;
+			this.publish();
+		});
+	}
+
+	public void toggleEvaluation() {
+		this.server.execute(() -> {
+			switch (this.mode) {
+				case OFF -> {
+					return;
+				}
+				case EDIT -> this.startEvaluating();
+				case EVALUATE -> this.stopEvaluating();
 			}
 			this.publish();
 		});
@@ -95,7 +107,7 @@ public final class TickDebugger {
 
 	public void togglePaused() {
 		this.server.execute(() -> {
-			if (!this.active) {
+			if (!this.isEvaluating()) {
 				return;
 			}
 			if (this.tickRate.isFrozen()) {
@@ -109,7 +121,7 @@ public final class TickDebugger {
 
 	public void step() {
 		this.server.execute(() -> {
-			if (this.active && this.tickRate.isFrozen() && !this.tickRate.isSteppingForward()) {
+			if (this.isEvaluating() && this.tickRate.isFrozen() && !this.tickRate.isSteppingForward()) {
 				this.tickRate.stepGameIfPaused(1);
 			}
 		});
@@ -117,7 +129,7 @@ public final class TickDebugger {
 
 	public void toggleBreakpoint(GlobalPos position) {
 		this.server.execute(() -> {
-			if (this.active) {
+			if (this.mode != DebugMode.OFF) {
 				this.breakpoints.toggle(position);
 				this.publish();
 			}
@@ -144,7 +156,7 @@ public final class TickDebugger {
 	}
 
 	public void beforeBlockChange(LevelChunk chunk, BlockPos pos, BlockState after) {
-		if (!this.active || this.finishingChunk || !this.server.isSameThread()) {
+		if (!this.isEvaluating() || this.finishingChunk || !this.server.isSameThread()) {
 			return;
 		}
 		boolean partOfTick = this.insideTick && this.tickRate.runsNormally();
@@ -174,16 +186,20 @@ public final class TickDebugger {
 		this.finishingChunk = finishingChunk;
 	}
 
-	private void start() {
-		this.active = true;
+	private boolean isEvaluating() {
+		return this.mode == DebugMode.EVALUATE;
+	}
+
+	private void startEvaluating() {
+		this.mode = DebugMode.EVALUATE;
 		this.history.clear();
 		this.tracer.clear();
 		this.frozenBeforeStart = this.frozenApartFromSprint();
 		this.forgetPause();
 	}
 
-	private void stop() {
-		this.active = false;
+	private void stopEvaluating() {
+		this.mode = DebugMode.EDIT;
 		this.recorder.clear();
 		this.history.clear();
 		this.tracer.clear();
@@ -243,7 +259,7 @@ public final class TickDebugger {
 		this.insideTick = true;
 		this.runningTick = this.gameTime() + 1;
 		this.tracer.clear();
-		this.stepTick = this.active && this.tickRate.isFrozen() && this.tickRate.runsNormally();
+		this.stepTick = this.isEvaluating() && this.tickRate.isFrozen() && this.tickRate.runsNormally();
 		this.recorder.clear();
 	}
 
@@ -267,8 +283,10 @@ public final class TickDebugger {
 	}
 
 	private void publish() {
-		if (!this.active) {
-			this.snapshot = DebugSnapshot.inactive(this.breakpoints.all());
+		if (!this.isEvaluating()) {
+			this.snapshot = this.mode == DebugMode.EDIT
+				? DebugSnapshot.editing(this.gameTime(), this.breakpoints.all())
+				: DebugSnapshot.inactive(this.breakpoints.all());
 			return;
 		}
 		boolean paused = this.tickRate.isFrozen();
@@ -278,7 +296,7 @@ public final class TickDebugger {
 		}
 		this.forgetEndedFreeze();
 		this.snapshot = new DebugSnapshot(
-			true,
+			DebugMode.EVALUATE,
 			paused,
 			this.gameTime(),
 			this.steps,

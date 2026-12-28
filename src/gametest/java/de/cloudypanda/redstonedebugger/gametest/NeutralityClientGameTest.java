@@ -1,5 +1,6 @@
 package de.cloudypanda.redstonedebugger.gametest;
 
+import de.cloudypanda.redstonedebugger.debug.DebugMode;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -32,7 +33,7 @@ public final class NeutralityClientGameTest implements FabricClientGameTest {
 			List<String> undisturbed = this.finishCircuit(context, world.getServer());
 
 			context.waitTicks(REST_TICKS);
-			controls.toggle();
+			controls.start();
 			this.startCircuit(world.getServer());
 			context.waitTicks(3);
 			this.pauseAndStep(context, controls, 25);
@@ -43,12 +44,19 @@ public final class NeutralityClientGameTest implements FabricClientGameTest {
 			compare(undisturbed, debugged);
 
 			context.waitTicks(REST_TICKS);
-			controls.toggle();
+			controls.start();
 			controls.toggleBreakpoints(Level.OVERWORLD, CIRCUIT.lamp(), CIRCUIT.piston(), CIRCUIT.pushedBlock());
 			this.startCircuit(world.getServer());
 			this.resumeAtEveryBreakpoint(context, controls);
 			List<String> interrupted = this.finishCircuit(context, world.getServer());
 			compare(undisturbed, interrupted);
+
+			controls.evaluate();
+			DebuggerControls.checkEquals(DebugMode.EDIT, controls.snapshot().mode(), "Mode while building");
+			context.waitTicks(REST_TICKS);
+			this.startCircuit(world.getServer());
+			List<String> edited = this.finishCircuit(context, world.getServer());
+			compare(undisturbed, edited);
 		}
 	}
 

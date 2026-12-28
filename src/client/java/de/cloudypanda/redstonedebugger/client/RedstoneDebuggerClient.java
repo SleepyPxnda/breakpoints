@@ -35,6 +35,7 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 
 		KeyPresses breakpoint = new KeyPresses(keys.breakpoint());
 		KeyPresses toggle = new KeyPresses(keys.toggle());
+		KeyPresses evaluate = new KeyPresses(keys.evaluate());
 		KeyPresses step = new KeyPresses(keys.step());
 		KeyPresses pause = new KeyPresses(keys.pause());
 		KeyPresses openSettings = new KeyPresses(keys.settings());
@@ -44,6 +45,7 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			boolean breakpointPressed = breakpoint.pressed();
 			boolean toggled = toggle.pressed();
+			boolean evaluationToggled = evaluate.pressed();
 			boolean stepped = step.clicked();
 			boolean paused = pause.pressed();
 			int moved = (next.clicked() ? 1 : 0) - (previous.clicked() ? 1 : 0);
@@ -72,6 +74,9 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 			}
 			if (toggled) {
 				debugger.toggleActive();
+			}
+			if (evaluationToggled) {
+				debugger.toggleEvaluation();
 			}
 			if (paused) {
 				debugger.togglePaused();

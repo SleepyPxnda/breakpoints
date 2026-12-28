@@ -39,7 +39,7 @@ public final class LanguageClientGameTest implements FabricClientGameTest {
 			world.getServer().runCommand("tick sprint " + 2 * TICKS_WITH_SEPARATOR);
 			context.waitFor(client -> client.level != null && client.level.getGameTime() > TICKS_WITH_SEPARATOR, SPRINT_TIMEOUT);
 			world.getServer().runCommand("tick sprint stop");
-			controls.toggle();
+			controls.start();
 			controls.pauseOrResume();
 			context.waitFor(client -> controls.snapshot().paused());
 			context.waitTicks(3);

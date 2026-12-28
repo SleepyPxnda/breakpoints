@@ -13,12 +13,23 @@ It only observes. Circuits and tick-perfect farms behave exactly as they do with
 | Key | What it does |
 | --- | --- |
 | F6 | Sets or removes a breakpoint on the block you look at, up to 32 blocks away |
-| F7 | Starts and stops the debugger |
+| F7 | Opens Breakpoints in edit mode and closes it |
+| B | Starts and stops evaluating |
 | F8 | Runs one tick while the world is paused |
-| F9 | Pauses and resumes the world |
+| F9 | Pauses and resumes the world while evaluating |
 | F10 | Opens the settings |
 | ← → | Go back and forth through the steps that led to the breakpoint |
 | H | Opens the history while the world is paused |
+
+### Edit and evaluate
+
+![In edit mode the panel says Edit, the frame is gray and the breakpoint is shown on the block](docs/screenshots/edit.png)
+
+- **Edit** is for building. You see, set and remove breakpoints, but nothing is recorded and nothing pauses the world.
+- **Evaluate** records changes and pauses at breakpoints. Every start begins with an empty history.
+- Stopping with B discards the recording and returns to edit mode. F7 ends both at once.
+
+### Keys and settings
 
 Change the keys in the Minecraft controls. Color, position, shown details, frame, markers, numbers and history length are in the settings and are stored in `config/breakpoints.json`.
 
@@ -29,7 +40,7 @@ The mod used to be called `redstone-debugger`. Settings, changed keys and breakp
 - When the block state at a breakpoint changes, the current tick finishes and the world pauses. This includes changes that are undone within the same tick and blocks moved by a piston.
 - If the block changes between two ticks, for example because you pull a lever, the world pauses before the next tick.
 - A breakpoint belongs to the position, not to the block. If the block is gone, aim at the small cube to remove the breakpoint.
-- Breakpoints only work while the debugger is active. They are stored in `breakpoints.json` in the world folder. The settings can remove all of them.
+- Breakpoints only pause the world while evaluating. They are stored in `breakpoints.json` in the world folder. The settings can remove all of them.
 
 ### How it happened
 
@@ -51,14 +62,14 @@ The mod used to be called `redstone-debugger`. Settings, changed keys and breakp
 
 ![The history lists all recorded changes with their cause below a timeline](docs/screenshots/history.png)
 
-- While the debugger is active, it records every change of a block state together with its cause, including changes between ticks and during a pause.
+- While evaluating, the mod records every change of a block state together with its cause, including changes between ticks and during a pause.
 - The history shows the chain to the breakpoint or everything that was recorded. Select any change to trace that one back instead.
 - The settings define how long changes are kept: 100, 200 or 1000 ticks, and at most 50,000 changes. If a cause is older, the story says so.
 
 ### Pausing
 
 - Pressing a button or placing a block while the world is paused changes the outcome. The panel then shows a warning until you resume.
-- Stopping the debugger resumes the world, unless it was already frozen by `/tick freeze` before you started it and has stayed frozen since.
+- Stopping the evaluation resumes the world, unless it was already frozen by `/tick freeze` before you started and has stayed frozen since.
 
 ## Requirements
 
