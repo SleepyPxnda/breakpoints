@@ -1,5 +1,6 @@
 package de.cloudypanda.redstonedebugger.gametest;
 
+import de.cloudypanda.redstonedebugger.client.screen.BreakpointListScreen;
 import de.cloudypanda.redstonedebugger.client.screen.DebuggerSettingsScreen;
 import de.cloudypanda.redstonedebugger.client.settings.AccentColor;
 import de.cloudypanda.redstonedebugger.client.trace.StepKind;
@@ -78,9 +79,14 @@ public final class BreakpointViewsClientGameTest implements FabricClientGameTest
 			DebuggerControls.checkEquals(3, controls.snapshot().breakpoints().size(), "Breakpoints after resetting the settings");
 			context.getInput().resizeWindow(1280, 720);
 			context.waitTicks(3);
-			context.clickScreenButton("breakpoints.settings.breakpoints.remove");
+			context.clickScreenButton("breakpoints.settings.breakpoints.show");
+			context.waitForScreen(BreakpointListScreen.class);
 			context.waitTicks(3);
-			DebuggerControls.checkEquals(List.of(), controls.snapshot().breakpoints(), "Breakpoints after removing all");
+			context.clickScreenButton("breakpoints.list.remove_all");
+			context.waitTicks(3);
+			DebuggerControls.checkEquals(List.of(), controls.breakpoints(), "Breakpoints after removing all");
+			context.clickScreenButton("breakpoints.list.done");
+			context.waitForScreen(DebuggerSettingsScreen.class);
 			context.takeScreenshot("breakpoints-settings-removed");
 			context.clickScreenButton("breakpoints.settings.done");
 			controls.pauseOrResume();

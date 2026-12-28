@@ -12,6 +12,7 @@ import de.cloudypanda.redstonedebugger.client.trace.StoryText;
 import de.cloudypanda.redstonedebugger.client.trace.Trace;
 import de.cloudypanda.redstonedebugger.client.ui.Canvas;
 import de.cloudypanda.redstonedebugger.client.ui.Palette;
+import de.cloudypanda.redstonedebugger.client.ui.PlaceText;
 import de.cloudypanda.redstonedebugger.client.ui.Region;
 import de.cloudypanda.redstonedebugger.client.ui.TextStyle;
 import de.cloudypanda.redstonedebugger.debug.BlockChange;
@@ -30,7 +31,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -51,6 +51,7 @@ public final class HistoryScreen extends Screen {
 	private static final int SWATCH_GAP = 6;
 	private static final int SCROLLED_ROWS = 3;
 	private static final int SCROLLBAR_WIDTH = 4;
+	private static final int SCROLLBAR_GAP = 4;
 	private static final float SELECTED_TINT = 0.18F;
 	private static final double[] COLUMNS = {0, 0.11, 0.34, 0.56, 0.84};
 
@@ -287,15 +288,11 @@ public final class HistoryScreen extends Screen {
 			this.cell(canvas, TextStyle.SMALL, StoryText.name(change), 1, y, ink);
 			this.cell(canvas, TextStyle.CODE, ChangeText.describe(change), 2, y, Palette.INK);
 			this.cell(canvas, TextStyle.SMALL, StoryText.reason(change, this.history), 3, y, Palette.INK_MUTED);
-			this.cell(canvas, TextStyle.CODE, coordinates(change.pos()), 4, y, Palette.INK_MUTED);
+			this.cell(canvas, TextStyle.CODE, PlaceText.coordinates(change.pos()), 4, y, Palette.INK_MUTED);
 		}
 		int visible = this.visibleRows();
-		if (this.rows.size() > visible) {
-			int track = visible * ROW_HEIGHT;
-			int height = Math.max(16, track * visible / this.rows.size());
-			int y = list.y() + (track - height) * this.firstRow / (this.rows.size() - visible);
-			canvas.roundedFill(new Region(list.right() + 4, y, SCROLLBAR_WIDTH, height), 2, Palette.LINE_STRONG);
-		}
+		Region track = new Region(list.right() + SCROLLBAR_GAP, list.y(), SCROLLBAR_WIDTH, visible * ROW_HEIGHT);
+		canvas.scrollbar(track, this.firstRow, visible, this.rows.size());
 	}
 
 	private void cell(Canvas canvas, TextStyle style, Component text, int column, int y, int color) {
@@ -414,7 +411,7 @@ public final class HistoryScreen extends Screen {
 
 	private Region list() {
 		int y = this.timeline().bottom() + LEGEND_GAP + TextStyle.SMALL.lineHeight() + GAP + TextStyle.SMALL.lineHeight() + 4;
-		int width = this.dialog.width() - 2 * PADDING - SCROLLBAR_WIDTH - 4;
+		int width = this.dialog.width() - 2 * PADDING - SCROLLBAR_WIDTH - SCROLLBAR_GAP;
 		return new Region(this.dialog.x() + PADDING, y, width, this.buttonsY() - GAP - 4 - y);
 	}
 
@@ -424,10 +421,6 @@ public final class HistoryScreen extends Screen {
 
 	private static Component tickLabel(BlockChange change) {
 		return change.betweenTicks() ? translate("after_tick", number(change.tick())) : Component.literal(number(change.tick()));
-	}
-
-	private static Component coordinates(BlockPos pos) {
-		return Component.literal((pos.getX() + " " + pos.getY() + " " + pos.getZ()).replace('-', '−'));
 	}
 
 	private static String number(long value) {

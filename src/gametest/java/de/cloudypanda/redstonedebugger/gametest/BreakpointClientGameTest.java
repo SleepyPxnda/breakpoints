@@ -79,16 +79,16 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 	private static void setsBreakpointsWithTheKey(ClientGameTestContext context, DebuggerControls controls) {
 		context.getInput().lookAt(LAMP);
 		controls.breakpoint();
-		DebuggerControls.checkEquals(List.of(), controls.snapshot().breakpoints(), "Breakpoints while the debugger is off");
+		DebuggerControls.checkEquals(List.of(), controls.breakpoints(), "Breakpoints while the debugger is off");
 		controls.start();
 		controls.breakpoint();
-		DebuggerControls.checkEquals(List.of(at(LAMP)), controls.snapshot().breakpoints(), "Breakpoints after pressing the key");
+		DebuggerControls.checkEquals(List.of(at(LAMP)), controls.breakpoints(), "Breakpoints after pressing the key");
 		controls.breakpoint();
-		DebuggerControls.checkEquals(List.of(), controls.snapshot().breakpoints(), "Breakpoints after pressing the key again");
+		DebuggerControls.checkEquals(List.of(), controls.breakpoints(), "Breakpoints after pressing the key again");
 		controls.pauseOrResume();
 		controls.breakpoint();
 		DebugSnapshot paused = controls.snapshot();
-		DebuggerControls.checkEquals(List.of(at(LAMP)), paused.breakpoints(), "Breakpoints set in the pause");
+		DebuggerControls.checkEquals(List.of(at(LAMP)), DebuggerControls.positions(paused), "Breakpoints set in the pause");
 		DebuggerControls.check(!paused.intervened(), "Setting a breakpoint is no intervention");
 		controls.pauseOrResume();
 	}
@@ -134,7 +134,7 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 		DebugSnapshot hit = controls.snapshot();
 		DebuggerControls.checkEquals(List.of(at(PUSHED)), positionsOfTriggered(hit), "Breakpoint hit by a piston");
 		DebuggerControls.check(hit.triggered().getFirst().state().is(Blocks.SANDSTONE), "The moved block should be named");
-		DebuggerControls.checkEquals(List.of(at(PUSHED)), hit.breakpoints(), "Breakpoints after the block moved away");
+		DebuggerControls.checkEquals(List.of(at(PUSHED)), DebuggerControls.positions(hit), "Breakpoints after the block moved away");
 		controls.pauseOrResume();
 		waitForBreakpoint(context, controls);
 
@@ -142,7 +142,7 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		context.getInput().lookAt(PUSHED);
 		controls.breakpoint();
-		DebuggerControls.checkEquals(List.of(), controls.snapshot().breakpoints(), "Breakpoints after removing one without a block");
+		DebuggerControls.checkEquals(List.of(), controls.breakpoints(), "Breakpoints after removing one without a block");
 		controls.pauseOrResume();
 	}
 
@@ -303,7 +303,7 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 	private static void expectStoredBreakpoint(DebuggerControls controls, TestWorldSave save) {
 		try (TestSingleplayerContext world = save.open()) {
 			world.getConnection().waitForChunksRender();
-			DebuggerControls.checkEquals(List.of(at(SWITCH)), controls.snapshot().breakpoints(), "Breakpoints after reloading the world");
+			DebuggerControls.checkEquals(List.of(at(SWITCH)), controls.breakpoints(), "Breakpoints after reloading the world");
 			DebuggerControls.check(!controls.snapshot().active(), "The debugger should be off after reloading the world");
 		}
 	}
@@ -319,7 +319,7 @@ public final class BreakpointClientGameTest implements FabricClientGameTest {
 			}
 			try (TestSingleplayerContext world = save.open()) {
 				world.getConnection().waitForChunksRender();
-				DebuggerControls.checkEquals(List.of(), controls.snapshot().breakpoints(), "Breakpoints from a broken file");
+				DebuggerControls.checkEquals(List.of(), controls.breakpoints(), "Breakpoints from a broken file");
 			}
 		}
 	}

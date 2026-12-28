@@ -13,13 +13,16 @@ import net.minecraft.network.chat.Component;
 
 final class OptionButton extends PlacedButton {
 	enum Kind {
-		RADIO(8),
-		CHECKBOX(4);
+		RADIO(8, true),
+		CHECKBOX(4, true),
+		BARE_CHECKBOX(4, false);
 
 		private final int radius;
+		private final boolean labelled;
 
-		Kind(int radius) {
+		Kind(int radius, boolean labelled) {
 			this.radius = radius;
+			this.labelled = labelled;
 		}
 	}
 
@@ -45,6 +48,9 @@ final class OptionButton extends PlacedButton {
 	void draw(Canvas canvas, Region region) {
 		Region box = new Region(region.x(), region.y() + (region.height() - BOX) / 2, BOX, BOX);
 		this.drawBox(canvas, box);
+		if (!this.kind.labelled) {
+			return;
+		}
 		int x = box.right() + GAP;
 		if (this.swatch.isPresent()) {
 			canvas.roundedFill(new Region(x, box.y(), BOX, BOX), 4, this.swatch.getAsInt());

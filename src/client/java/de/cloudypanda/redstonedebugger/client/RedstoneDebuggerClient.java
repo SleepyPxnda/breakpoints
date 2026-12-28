@@ -3,6 +3,7 @@ package de.cloudypanda.redstonedebugger.client;
 import de.cloudypanda.redstonedebugger.RedstoneDebugger;
 import de.cloudypanda.redstonedebugger.client.hud.DebuggerPanel;
 import de.cloudypanda.redstonedebugger.client.hud.ScreenFrame;
+import de.cloudypanda.redstonedebugger.client.screen.BreakpointListScreen;
 import de.cloudypanda.redstonedebugger.client.screen.DebuggerSettingsScreen;
 import de.cloudypanda.redstonedebugger.client.screen.HistoryScreen;
 import de.cloudypanda.redstonedebugger.client.settings.DebuggerSettings;
@@ -42,6 +43,7 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 		KeyPresses previous = new KeyPresses(keys.previous());
 		KeyPresses next = new KeyPresses(keys.next());
 		KeyPresses openHistory = new KeyPresses(keys.history());
+		KeyPresses openList = new KeyPresses(keys.list());
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			boolean breakpointPressed = breakpoint.pressed();
 			boolean toggled = toggle.pressed();
@@ -50,13 +52,14 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 			boolean paused = pause.pressed();
 			int moved = (next.clicked() ? 1 : 0) - (previous.clicked() ? 1 : 0);
 			boolean historyOpened = openHistory.pressed();
+			boolean listOpened = openList.pressed();
 			if (openSettings.pressed() && client.level != null) {
 				client.gui.setScreen(new DebuggerSettingsScreen(settings, keys));
 			}
 			TickDebugger debugger = TickDebugger.current();
 			if (debugger == null) {
 				trace.clear();
-				if (toggled) {
+				if (toggled || listOpened) {
 					explainSingleplayerOnly(client);
 				}
 				return;
@@ -68,6 +71,9 @@ public final class RedstoneDebuggerClient implements ClientModInitializer {
 			}
 			if (historyOpened && !trace.history().isEmpty()) {
 				client.gui.setScreen(new HistoryScreen(settings, keys, trace));
+			}
+			if (listOpened && client.level != null) {
+				client.gui.setScreen(new BreakpointListScreen(settings, keys, null));
 			}
 			if (breakpointPressed && client.level != null) {
 				BreakpointTarget.find(client, debugger.snapshot().breakpointsIn(client.level.dimension())).ifPresent(debugger::toggleBreakpoint);

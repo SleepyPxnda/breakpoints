@@ -20,6 +20,7 @@ It only observes. Circuits and tick-perfect farms behave exactly as they do with
 | F10 | Opens the settings |
 | ← → | Go back and forth through the steps that led to the breakpoint |
 | H | Opens the history while the world is paused |
+| K | Opens and closes the list of breakpoints |
 
 ### Edit and evaluate
 
@@ -40,7 +41,16 @@ The mod used to be called `redstone-debugger`. Settings, changed keys and breakp
 - When the block state at a breakpoint changes, the current tick finishes and the world pauses. This includes changes that are undone within the same tick and blocks moved by a piston.
 - If the block changes between two ticks, for example because you pull a lever, the world pauses before the next tick.
 - A breakpoint belongs to the position, not to the block. If the block is gone, aim at the small cube to remove the breakpoint.
-- Breakpoints only pause the world while evaluating. They are stored in `breakpoints.json` in the world folder. The settings can remove all of them.
+- Breakpoints only pause the world while evaluating. They are stored in `breakpoints.json` in the world folder.
+
+### List of breakpoints
+
+![The list shows every breakpoint with its block, position and dimension, two of them are turned off](docs/screenshots/list.png)
+
+- K lists all breakpoints of the world, including those in other dimensions, even while Breakpoints is closed. The settings open it, too.
+- Clear the checkbox to turn a breakpoint off. It no longer pauses the world until you turn it on again, its changes are still recorded, and its cube in the world is gray.
+- "Remove" and "Remove all" take effect immediately.
+- The list shows the block that is at the position now. If that area is not loaded, it shows the last known block.
 
 ### How it happened
 
