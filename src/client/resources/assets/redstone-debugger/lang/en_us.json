@@ -16,7 +16,6 @@
 	"redstone-debugger.panel.intervention.title": "! Changed while paused",
 	"redstone-debugger.panel.intervention.text": "From here on, the run differs from the original.",
 	"redstone-debugger.panel.breakpoint.title": "Breakpoint hit",
-	"redstone-debugger.panel.breakpoint.one_more": "and %s more",
 	"redstone-debugger.panel.breakpoint.more": "and %s more",
 	"redstone-debugger.panel.breakpoints": "Breakpoints",
 	"redstone-debugger.panel.order.title": "Order within the tick",

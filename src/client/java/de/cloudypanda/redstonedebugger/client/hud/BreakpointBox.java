@@ -66,8 +66,7 @@ final class BreakpointBox {
 			}
 		}
 		if (this.hidden > 0) {
-			String key = this.hidden == 1 ? "breakpoint.one_more" : "breakpoint.more";
-			canvas.text(TextStyle.SMALL, DebuggerPanel.translate(key, this.hidden), x, y + LINE, Palette.INK_MUTED);
+			canvas.text(TextStyle.SMALL, DebuggerPanel.translate("breakpoint.more", this.hidden), x, y + LINE, Palette.INK_MUTED);
 		}
 	}
 

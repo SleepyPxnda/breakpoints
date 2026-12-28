@@ -30,7 +30,7 @@ Code in `src/main` never imports from `src/client`.
 
 ## Conventions
 
-1. All code, commits and docs are English. Text shown in the game comes from language files in German and English.
+1. All code, commits and docs are English. Text shown in the game comes from language files in English only.
 2. No comments in code and no `@SuppressWarnings`, except `UnstableApiUsage` in client game tests.
 3. The look follows the cloudypanda design system: dark, one accent, layers and 1px lines, no shadows, no gradients. Red is reserved for redstone signals.
 4. Minecraft names come from Mojang's official mappings.

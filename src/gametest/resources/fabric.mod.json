@@ -9,6 +9,7 @@
 		"fabric-client-gametest": [
 			"de.cloudypanda.redstonedebugger.gametest.StartupClientGameTest",
 			"de.cloudypanda.redstonedebugger.gametest.SettingsClientGameTest",
+			"de.cloudypanda.redstonedebugger.gametest.LanguageClientGameTest",
 			"de.cloudypanda.redstonedebugger.gametest.NeutralityClientGameTest",
 			"de.cloudypanda.redstonedebugger.gametest.DebugModeClientGameTest",
 			"de.cloudypanda.redstonedebugger.gametest.ViewsClientGameTest",
