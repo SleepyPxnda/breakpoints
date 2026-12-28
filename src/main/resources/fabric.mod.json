@@ -3,11 +3,11 @@
 	"id": "breakpoints",
 	"version": "${version}",
 	"name": "Breakpoints",
-	"description": "Debug redstone like code: breakpoints, pause, tick steps and signal inspection.",
+	"description": "Debug redstone like code: set breakpoints, pause, step tick by tick and see what caused every change.",
 	"authors": ["SleepyPxnda"],
-	"license": "All-Rights-Reserved",
+	"license": "MIT",
 	"icon": "assets/breakpoints/icon.png",
-	"environment": "*",
+	"environment": "client",
 	"entrypoints": {
 		"main": ["de.cloudypanda.redstonedebugger.RedstoneDebugger"],
 		"client": ["de.cloudypanda.redstonedebugger.client.RedstoneDebuggerClient"]

@@ -2,11 +2,9 @@
 
 # Breakpoints
 
-A Minecraft mod that debugs redstone the way an IDE debugs code: set breakpoints, pause, step tick by tick and inspect every signal.
+A Minecraft mod that debugs redstone the way an IDE debugs code: set breakpoints, pause, step tick by tick and trace every change back to its cause.
 
 It only observes. Circuits and tick-perfect farms behave exactly as they do without the mod.
-
-**Status:** you can set breakpoints, pause the world, run it tick by tick and trace back, step by step, what led to a breakpoint. Signal inspection is not built yet.
 
 ## Usage
 
@@ -77,6 +75,18 @@ The mod used to be called `redstone-debugger`. Settings, changed keys and breakp
 | `./gradlew runClientGameTest` | Starts Minecraft, runs the client game tests and takes screenshots |
 
 The mod jar is written to `build/libs/`.
+
+### Release
+
+1. Set `version` in `gradle.properties` and merge it.
+2. Run the game tests locally, CI does not run them.
+3. Tag the merged commit with `v` and the same version, for example `v0.1.0`, and push the tag.
+
+The release workflow builds the jar and publishes it as a GitHub release. It fails if the tag and the version differ.
+
+## License
+
+The mod is available under the [MIT License](LICENSE). The bundled fonts have their own license, see below.
 
 ## Credits
 
